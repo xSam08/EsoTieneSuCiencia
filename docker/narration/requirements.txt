@@ -1,0 +1,2 @@
+# Audition-only provider. Production licensing and voice are not yet approved.
+edge-tts==7.4.2

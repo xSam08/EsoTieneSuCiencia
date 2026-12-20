@@ -75,6 +75,11 @@ volumes would remove database and n8n state. PostgreSQL's initialization
 script runs only for a new volume; changing the initial passwords later
 requires a database password migration.
 
+## Voice audition
+
+An optional, explicitly online voice comparison is available through a disposable
+Compose service. See [Narration](docs/NARRATION.md). It does not run automatically.
+
 ## Development
 
 ```powershell
