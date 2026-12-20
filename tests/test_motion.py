@@ -2,25 +2,25 @@ import hashlib
 import math
 import unittest
 
-from engine.motion import Camera, FPS, camera_at, TOTAL_FRAMES, frame_image, gear_angles, gear_outline, locate
+from engine.motion import Camera, FPS, camera_at, TOTAL_FRAMES, frame_image, gear_angles, gear_outline, locate, tooth
 
 
 class MotionTests(unittest.TestCase):
     def test_timeline(self):
         self.assertEqual(TOTAL_FRAMES, 12*FPS)
         self.assertEqual(locate(0), (0, 0))
-        self.assertEqual(locate(4*FPS), (1, 0))
-        self.assertEqual(locate(8*FPS), (2, 0))
+        self.assertEqual(locate(4*FPS), (2, 0))
+        self.assertEqual(locate(8*FPS), (4, 0))
         with self.assertRaises(ValueError):
             locate(TOTAL_FRAMES)
         with self.assertRaises(ValueError):
             locate(-1)
 
     def test_gear_geometry_and_ratio(self):
-        self.assertEqual(len(gear_outline(12, 60, 0)), 72)
-        self.assertEqual(len(gear_outline(24, 120, 0)), 144)
-        a0, b0 = gear_angles(0)
-        a, b = gear_angles(4)
+        self.assertEqual(len(gear_outline(12, 60, 0)), 252)
+        self.assertEqual(len(gear_outline(24, 120, 0)), 504)
+        a0, b0 = gear_angles(10)
+        a, b = gear_angles(12)
         self.assertAlmostEqual(a-a0, 2*math.tau)
         self.assertAlmostEqual(b-b0, -math.tau)
         with self.assertRaises(ValueError):
@@ -40,18 +40,27 @@ class MotionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             frame_image(0, 500, 500)
 
-    def test_camera_follows_contact_then_pans(self):
-        self.assertEqual(camera_at(0), camera_at(12))
-        self.assertGreaterEqual(camera_at(3).zoom, 2)
-        self.assertAlmostEqual(camera_at(3).point(235, 447)[0], 270)
-        self.assertGreater(camera_at(7.5).x - camera_at(5).x, 150)
-        for frame in range(1, TOTAL_FRAMES):
-            previous = camera_at((frame-1)/FPS).point(235, 447)
-            current = camera_at(frame/FPS).point(235, 447)
-            self.assertLess(math.dist(previous, current), 9)
+    def test_camera_tracks_one_tooth(self):
+        for frame in range(6*FPS, 8*FPS+1):
+            t = frame/FPS
+            camera = camera_at(t)
+            self.assertGreater(camera.zoom, 6)
+            self.assertAlmostEqual(math.dist(camera.point(*tooth(gear_angles(t)[0])),
+                                             (270, 480)), 0)
 
-    def test_camera_keeps_labels_fixed(self):
-        def overlay(frame):
-            return frame_image(frame, 540, 960).crop((0, 590, 540, 790)).tobytes()
-        self.assertEqual(overlay(0), overlay(90))
-        self.assertEqual(overlay(150), overlay(225))
+    def test_full_bleed(self):
+        for y in (0, 790):
+            def band(f):
+                return frame_image(f, 540, 960).crop((0, y, 540, y+170)).tobytes()
+            self.assertNotEqual(band(0), band(45))
+
+    def test_continuous_mesh(self):
+        a0, b0 = gear_angles(0)
+        for frame in range(TOTAL_FRAMES):
+            a, b = gear_angles(frame/FPS)
+            self.assertAlmostEqual((a-a0)+2*(b-b0), 0)
+
+    def test_pullbacks(self):
+        self.assertGreater(camera_at(2).zoom, camera_at(4).zoom)
+        self.assertGreater(camera_at(8).zoom, camera_at(10).zoom)
+        self.assertAlmostEqual(camera_at(10).zoom, camera_at(12).zoom)
