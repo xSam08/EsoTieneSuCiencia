@@ -105,3 +105,15 @@ The owner's approved PocketTTS voice profiles are private files, not
 repository assets. Use the isolated, offline `narration-local` worker as
 described in [Narration](docs/NARRATION.md); the default stack does not install
 or run it automatically.
+
+## Motion graphics (phase 4 preview)
+
+Render the original silent 12-second vertical gear demonstration:
+
+```powershell
+docker compose exec renderer python3 -m engine.motion
+```
+
+See [Motion graphics](docs/MOTION_GRAPHICS.md) for the proposed visual style,
+reusable drawing primitives and review checklist. No narration or database
+changes are needed for this visual-only proof.
