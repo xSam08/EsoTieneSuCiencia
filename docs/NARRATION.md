@@ -5,7 +5,7 @@ uses a disposable Compose service, `narration-preview`, under the
 `voice-preview` profile. It does not start with the default stack and does not
 connect to the production database, mount credentials, or register assets.
 
-Microsoft lists Gonzalo as a Colombian Spanish male neural voice:
+Microsoft lists Gonzalo (Colombia) and Lorenzo (Chile) as Spanish male neural voices:
 https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support
 
 The audition client is the open-source edge-tts package, not the official
@@ -44,10 +44,33 @@ settings of the same voice:
 | 02-dinamica | +12% | +0Hz |
 | 03-grave-dinamica | +12% | -5Hz |
 
+## Deep voice comparison
+
+The first audition was accepted technically on Windows. The preferred first
+candidate is dynamic Gonzalo at +12% rate and -5 Hz pitch, with a request for
+a slightly lower pitch and a Chilean Lorenzo alternative. The final voice
+remains undecided. Compare both voices at two pitches with identical lines:
+
+```powershell
+docker compose run --rm --build --no-deps narration-preview --allow-online --comparison graves
+```
+
+| Folder | Voice | Rate | Pitch |
+| --- | --- | --- | --- |
+| 01-gonzalo-grave | es-CO-GonzaloNeural | +12% | -5Hz |
+| 02-gonzalo-mas-grave | es-CO-GonzaloNeural | +12% | -9Hz |
+| 03-lorenzo-grave | es-CL-LorenzoNeural | +12% | -5Hz |
+| 04-lorenzo-mas-grave | es-CL-LorenzoNeural | +12% | -9Hz |
+
+Existing auditions are not overwritten. The original command still generates
+the original three presets. Pitch is a tonal adjustment, not an emotional
+style control. Later provider evaluations (e.g. ElevenLabs) may explore
+expressiveness; no integration or paid service is configured yet.
+
 Listen to each `narracion.wav`. Each folder also contains four individual
 scene WAV files, `subtitulos.srt` with canonical spelling, and `timing.json`
 with spoken input, caption text and measured scene durations in milliseconds.
-The root `comparacion.json` compares all three variants.
+The root `comparacion.json` compares every variant in the selected audition.
 
 FFmpeg decodes each provider result into 48 kHz mono PCM WAV. Exact sample
 counts are the source of the concatenated timeline; durations outside the

@@ -11,6 +11,7 @@ import wave
 
 SAMPLE_RATE = 48000
 VOICE = "es-CO-GonzaloNeural"
+LORENZO_VOICE = "es-CL-LorenzoNeural"
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,7 @@ class Preset:
     name: str
     rate: str
     pitch: str
+    voice: str = VOICE
 
 
 SHOTS = (
@@ -42,6 +44,16 @@ PRESETS = (
 )
 
 
+# Compare voice and pitch independently, holding the text and speed fixed.
+DEEP_PRESETS = (
+    Preset("01-gonzalo-grave", "+12%", "-5Hz"),
+    Preset("02-gonzalo-mas-grave", "+12%", "-9Hz"),
+    Preset("03-lorenzo-grave", "+12%", "-5Hz", LORENZO_VOICE),
+    Preset("04-lorenzo-mas-grave", "+12%", "-9Hz", LORENZO_VOICE),
+)
+COMPARISONS = {"original": PRESETS, "graves": DEEP_PRESETS}
+
+
 def run(command, timeout=90):
     subprocess.run(command, check=True, timeout=timeout, stdin=subprocess.DEVNULL,
                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -50,7 +62,7 @@ def run(command, timeout=90):
 def synthesize_edge(shot, preset, output):
     """Use the online provider only from the explicitly opted-in CLI."""
     mp3 = output.with_suffix(".mp3")
-    run(["edge-tts", "--voice", VOICE, "--rate=" + preset.rate, "--pitch=" + preset.pitch,
+    run(["edge-tts", "--voice", preset.voice, "--rate=" + preset.rate, "--pitch=" + preset.pitch,
          "--text", shot.spoken, "--write-media", str(mp3)])
     run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", str(mp3),
          "-ac", "1", "-ar", str(SAMPLE_RATE), "-c:a", "pcm_s16le", str(output)])
@@ -100,7 +112,7 @@ def build_variant(folder, preset, shots, synthesize):
                              "start_ms": start, "end_ms": end, "duration_ms": end - start,
                              "file": path.name, "target_3_to_5_seconds": 3000 <= end-start <= 5000})
     (folder / "subtitulos.srt").write_text("\n".join(cues), encoding="utf-8")
-    result = {"provider": "edge-tts", "voice": VOICE, "rate": preset.rate, "pitch": preset.pitch,
+    result = {"provider": "edge-tts", "voice": preset.voice, "rate": preset.rate, "pitch": preset.pitch,
               "duration_ms": to_ms(total_frames), "audio": audio_path.name,
               "caption_timing": "whole-shot audio boundaries", "scenes": timeline}
     (folder / "timing.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -126,15 +138,17 @@ def audition(output_root, synthesize=synthesize_edge, presets=PRESETS, shots=SHO
     return destination
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--allow-online", action="store_true", help="Send only the built-in sample lines to Edge TTS")
-    args = parser.parse_args()
+    parser.add_argument("--comparison", choices=COMPARISONS, default="original",
+                        help="Original speed comparison or deep Gonzalo/Lorenzo comparison")
+    args = parser.parse_args(argv)
     if not args.allow_online:
         parser.error("This audition requires the online provider; pass --allow-online to opt in.")
     root = Path(os.getenv("WORKSPACE_ROOT", "/workspace")) / "outputs" / "voice-preview"
     try:
-        destination = audition(root)
+        destination = audition(root, presets=COMPARISONS[args.comparison])
     except (subprocess.SubprocessError, OSError, ValueError, EOFError, wave.Error) as exc:
         # Avoid displaying subprocess arguments or provider response data.
         parser.exit(1, f"Voice audition failed ({type(exc).__name__}). Check internet access and provider availability.\n")
