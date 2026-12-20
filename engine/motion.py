@@ -260,6 +260,14 @@ def frame_image(frame, width=WIDTH, height=HEIGHT):
 
 
 def render_proof(output, *, width=WIDTH, height=HEIGHT, overwrite=False):
+    return render_frames(output, frame_image, TOTAL_FRAMES, width=width, height=height,
+                         overwrite=overwrite)
+
+
+def render_frames(output, draw_frame, count, *, width=WIDTH, height=HEIGHT, overwrite=False):
+    """Stream frames from a visual template through the shared atomic encoder."""
+    if type(count) is not int or count < 1:
+        raise ValueError("Expected a positive frame count")
     output = Path(output)
     if output.suffix.lower() != ".mp4":
         raise ValueError("Output must be an MP4")
@@ -275,8 +283,8 @@ def render_proof(output, *, width=WIDTH, height=HEIGHT, overwrite=False):
                "-movflags", "+faststart", str(staged)]
         with subprocess.Popen(cmd, stdin=subprocess.PIPE) as process:
             try:
-                for n in range(TOTAL_FRAMES):
-                    process.stdin.write(frame_image(n, width, height).tobytes())
+                for n in range(count):
+                    process.stdin.write(draw_frame(n, width, height).tobytes())
                 process.stdin.close()
                 if process.wait():
                     raise RuntimeError("FFmpeg encoding failed")

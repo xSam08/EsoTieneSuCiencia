@@ -50,13 +50,18 @@ The proof timeline is fixed, not yet connected to the episode scene schema.
 The voice narrations, canonical subtitles and catalog are not altered.
 The annotations are separate from timed captions. No audio is included intentionally.
 
-## Review before proceeding
+## Balloon study
 
-- Inspect legibility, contrast, animation smoothness, and clarity of the
-  explanation on a phone-sized screen.
-- Approve or revise the palette, typography, illustration style and camera pacing.
-- Next: add a data-driven shot contract, reusable environments, explicit
-  force/heat indicators, more varied camera moves and transitions, and an
-  asset-catalog integration. Then validate a second distinct scientific topic.
-- Phase 5 adds actual 3D Blender templates. Phase 6 assembles the real
-  narration, synchronized captions and audio with these visual shots.
+Run `docker compose exec renderer python3 -m engine.balloon` for
+`outputs/motion/globo-v1.mp4`. The silent study uses the same encoder.
+The arrows compare buoyancy and weight qualitatively during initial lift.
+The mountain layers move at different speeds as Chispa rises.
+
+Edit a copy of engine/balloon.json and pass --plan PATH inside the container
+to retime scenes. Keep the four actions in order, each 1000–60000 ms.
+The template accepts silent procedural shots only. For a registered JSON
+animation plan, pass --catalog ASSET_ID VERSION instead. The worker checks
+the pinned ready version, dependencies and checksum before parsing.
+The catalog path needs PostgreSQL. The default plan works offline.
+
+Phase 5 introduces Blender templates. Phase 6 assembles narration and captions.
