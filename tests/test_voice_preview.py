@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 import wave
 
-from engine.voice_preview import (DEEP_PRESETS, LORENZO_VOICE, PRESETS, SHOTS, SAMPLE_RATE,
+from engine.voice_preview import (DEEP_PRESETS, LORENZO_PRESETS, LORENZO_VOICE, PRESETS, SHOTS, SAMPLE_RATE,
                                   VOICE, audition, main, synthesize_edge, timestamp)
 
 
@@ -72,6 +72,18 @@ class VoicePreviewTests(unittest.TestCase):
         with patch("engine.voice_preview.audition", return_value=Path("fixture")) as mocked:
             main(["--allow-online", "--comparison", "graves"])
         self.assertEqual(mocked.call_args.kwargs["presets"], DEEP_PRESETS)
+
+    def test_lorenzo_speed_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = audition(tmp, synthesize=synthetic, presets=LORENZO_PRESETS)
+            comparison = json.loads((result / "comparacion.json").read_text())
+            self.assertEqual(len(comparison), 2)
+            self.assertEqual({x["rate"] for x in comparison.values()}, {"+12%", "+17%"})
+            self.assertEqual({x["voice"] for x in comparison.values()}, {LORENZO_VOICE})
+            self.assertEqual({x["pitch"] for x in comparison.values()}, {"-9Hz"})
+        with patch("engine.voice_preview.audition", return_value=Path("fixture")) as mocked:
+            main(["--allow-online", "--comparison", "lorenzo"])
+        self.assertEqual(mocked.call_args.kwargs["presets"], LORENZO_PRESETS)
 
     def test_cleanup(self):
         def failure(*args):

@@ -51,7 +51,11 @@ DEEP_PRESETS = (
     Preset("03-lorenzo-grave", "+12%", "-5Hz", LORENZO_VOICE),
     Preset("04-lorenzo-mas-grave", "+12%", "-9Hz", LORENZO_VOICE),
 )
-COMPARISONS = {"original": PRESETS, "graves": DEEP_PRESETS}
+LORENZO_PRESETS = (
+    DEEP_PRESETS[-1],
+    Preset("05-lorenzo-mas-grave-rapido", "+17%", "-9Hz", LORENZO_VOICE),
+)
+COMPARISONS = {"original": PRESETS, "graves": DEEP_PRESETS, "lorenzo": LORENZO_PRESETS}
 
 
 def run(command, timeout=90):
@@ -142,7 +146,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--allow-online", action="store_true", help="Send only the built-in sample lines to Edge TTS")
     parser.add_argument("--comparison", choices=COMPARISONS, default="original",
-                        help="Original speed comparison or deep Gonzalo/Lorenzo comparison")
+                        help="Original, deep voice or Lorenzo speed comparison")
     args = parser.parse_args(argv)
     if not args.allow_online:
         parser.error("This audition requires the online provider; pass --allow-online to opt in.")
