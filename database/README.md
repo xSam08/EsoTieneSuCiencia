@@ -75,7 +75,7 @@ regardless of the host's Windows folder name. No episode or asset is seeded.
 
 ## Production records
 
-Scripts and scenes are version-aware. Scene durations are stored as integer
+Scripts and scenes are version-aware. The [Episode Planning API](../docs/EPISODE_PLANNING.md) persists research references, source-linked script revisions, scene plans, explicit reviews and draft pronunciation candidates. Scene durations are stored as integer
 milliseconds: 3000–5000 is the editorial target, not a hard limit, to allow
 exceptions and later audio alignment. Render jobs support scene rendering and
 episode assembly. Job retries, leases, rendering APIs and actual n8n workflows are future implementation steps.
