@@ -7,7 +7,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        blender ffmpeg python3 python3-psycopg libpq5 ca-certificates tzdata \
-       fonts-dejavu-core libgl1 libegl1 libgl1-mesa-dri \
+       fonts-dejavu-core python3-pil libgl1 libegl1 libgl1-mesa-dri \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 1000 renderer \
     && useradd --uid 1000 --gid 1000 --create-home --shell /bin/sh renderer \

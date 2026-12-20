@@ -1,0 +1,48 @@
+{
+  "scenes": [
+    {
+      "position": 1,
+      "subtitle_text": "",
+      "spoken_text": "",
+      "visual_direction": "Globo en el valle",
+      "render_mode": "motion_2_5d",
+      "planned_duration_ms": 3000,
+      "scene_spec": {
+        "action": "valley"
+      }
+    },
+    {
+      "position": 2,
+      "subtitle_text": "",
+      "spoken_text": "",
+      "visual_direction": "Calentar el aire",
+      "render_mode": "motion_2_5d",
+      "planned_duration_ms": 3000,
+      "scene_spec": {
+        "action": "burner"
+      }
+    },
+    {
+      "position": 3,
+      "subtitle_text": "",
+      "spoken_text": "",
+      "visual_direction": "Comparar empuje y peso",
+      "render_mode": "motion_2_5d",
+      "planned_duration_ms": 3000,
+      "scene_spec": {
+        "action": "lift"
+      }
+    },
+    {
+      "position": 4,
+      "subtitle_text": "",
+      "spoken_text": "",
+      "visual_direction": "Seguir el ascenso",
+      "render_mode": "motion_2_5d",
+      "planned_duration_ms": 3000,
+      "scene_spec": {
+        "action": "ascent"
+      }
+    }
+  ]
+}
