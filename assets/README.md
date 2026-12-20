@@ -11,4 +11,5 @@ files; create a new version instead. Back up the library together with cp_app.
 Pack textures into Blender files or register their dependencies separately.
 Never commit third-party or generated media without a deliberate rights review.
 
-See [Database design](../database/README.md) for catalog registration and reuse.
+See the [Asset Manager API](../docs/ASSET_MANAGER.md) for registration and reuse,
+and [Database design](../database/README.md) for the catalog schema.

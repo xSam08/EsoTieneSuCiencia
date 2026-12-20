@@ -51,9 +51,9 @@ erDiagram
   same version may be used in many scenes or multiple times in one scene.
 - `available_assets`: latest ready revision per non-archived asset.
 
-A future registration service will validate file existence, resolve paths
-beneath the workspace (including symlink checks), calculate digests and sizes,
-and only mark a version ready after validation. Database constraints validate
+The [Asset Manager API](../docs/ASSET_MANAGER.md) validates file existence,
+resolves paths beneath the workspace (including symlink checks), calculates
+digests and sizes, and records ready revisions after file validation. Database constraints validate
 the metadata format, not filesystem existence. The registration and renderer
 must treat registered paths and revision contents as immutable; the database
 does not currently enforce all lifecycle transitions. Use a new path/version
@@ -78,8 +78,7 @@ regardless of the host's Windows folder name. No episode or asset is seeded.
 Scripts and scenes are version-aware. Scene durations are stored as integer
 milliseconds: 3000–5000 is the editorial target, not a hard limit, to allow
 exceptions and later audio alignment. Render jobs support scene rendering and
-episode assembly. Job retries, leases, filesystem registration, production
-APIs and actual n8n workflows are future implementation steps.
+episode assembly. Job retries, leases, rendering APIs and actual n8n workflows are future implementation steps.
 
 ## Smoke test
 

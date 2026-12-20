@@ -99,7 +99,16 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
     environment:
+      PGHOST: postgres
+      PGDATABASE: cp_app
+      PGUSER: cp_app
+      PGPASSWORD: ${APP_DB_PASSWORD:-cp_local_app}
       TZ: America/Bogota
       WORKSPACE_ROOT: /workspace
       PYTHONUNBUFFERED: "1"
@@ -116,6 +125,7 @@ services:
       retries: 12
       start_period: 30s
     networks:
+      - database
       - production
 
 networks:

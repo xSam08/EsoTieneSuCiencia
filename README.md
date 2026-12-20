@@ -45,7 +45,8 @@ Neither PostgreSQL nor the renderer is published to the host.
   database for the episode and reusable asset catalog.
 - **Renderer:** Python, Blender and FFmpeg on Debian Trixie, which packages
   Blender 4.3.2. The entry point checks the tools and workspace before starting
-  an internal HTTP health endpoint. No job-execution route is implemented yet.
+  an internal HTTP API for the asset catalog and health. No job-execution
+  route is implemented yet.
 
 The baseline uses software graphics and does not assume GPU passthrough.
 GPU-accelerated rendering on Docker Desktop/WSL 2 requires a separate
@@ -85,7 +86,8 @@ The database catalog is applied automatically by the one-shot migration service.
 An exited (0) migrations container is expected. See [Database design](database/README.md).
 
 See the [production roadmap](docs/ROADMAP.md) for implementation phases and
-acceptance gates, starting with the asset manager. See the
+acceptance gates. See the [Asset Manager API](docs/ASSET_MANAGER.md) for
+registration, versioning and validation. See the
 [editorial guide](docs/EDITORIAL.md) for the original brand and narration rules. Add MCP access only when explicitly configured.
 Do not mount the Docker socket or expose arbitrary shell execution.
 
