@@ -14,3 +14,6 @@ Thumbs.db
 
 # Local reusable media library (catalog metadata lives in PostgreSQL).
 assets/library/
+
+# Local Compose overrides (external volumes, developer-only settings).
+compose.override.yaml

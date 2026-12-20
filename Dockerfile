@@ -6,7 +6,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-       blender ffmpeg python3 ca-certificates tzdata \
+       blender ffmpeg python3 python3-psycopg libpq5 ca-certificates tzdata \
        fonts-dejavu-core libgl1 libegl1 libgl1-mesa-dri \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 1000 renderer \
@@ -16,6 +16,7 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY --chown=renderer:renderer engine/ ./engine/
+COPY --chown=renderer:renderer tests/ ./tests/
 COPY --chmod=755 entry-point.sh /usr/local/bin/entry-point.sh
 
 USER renderer

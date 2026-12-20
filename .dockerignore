@@ -5,6 +5,6 @@ assets
 episodes
 outputs
 workflows
-tests
 **/__pycache__
 **/*.pyc
+compose.override.yaml
