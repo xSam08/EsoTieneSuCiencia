@@ -56,12 +56,15 @@ class FileInfo:
 
 
 class AssetFiles:
+    path_pattern = PATH_PATTERN
+    path_label = "assets/library/"
+
     def __init__(self, root):
         self.root = Path(root).resolve()
 
     def inspect(self, relative_path):
-        if not isinstance(relative_path, str) or len(relative_path) > 1024 or not PATH_PATTERN.fullmatch(relative_path):
-            raise invalid("Path must be lowercase and relative to assets/library/")
+        if not isinstance(relative_path, str) or len(relative_path) > 1024 or not self.path_pattern.fullmatch(relative_path):
+            raise invalid(f"Path must be lowercase and relative to {self.path_label}")
         path = self.root / relative_path
         # Reject symlinks at every level rather than following them outside the library.
         current = self.root

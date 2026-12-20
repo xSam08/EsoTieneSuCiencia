@@ -3,11 +3,32 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from engine.narration import apply_pronunciations, assemble, normalize_words, pcm_frames, silence
+from engine.assets import AssetFiles, AssetError
+from engine.narration import NarrationFiles, apply_pronunciations, assemble, normalize_words, pcm_frames, silence
 from engine.voice_preview import SAMPLE_RATE
 
 
 class NarrationTests(unittest.TestCase):
+    def test_generated_scene_path_is_separate_from_asset_catalog(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            relative = "outputs/narration/script-7-" + "a" * 32 + "/escena-01.wav"
+            path = root / relative
+            path.parent.mkdir(parents=True)
+            silence(path, 1000)
+            generated = NarrationFiles(root)
+            self.assertEqual(generated.inspect(relative).storage_path, relative)
+            self.assertEqual(generated.inspect(relative).size_bytes, path.stat().st_size)
+            with self.assertRaises(AssetError):
+                AssetFiles(root).inspect(relative)
+            for invalid_path in ("assets/library/file.wav", "outputs/narration/../file.wav",
+                                 relative.replace("escena-01.wav", "timing.json")):
+                with self.assertRaises(AssetError):
+                    generated.inspect(invalid_path)
+            path.unlink()
+            with self.assertRaises(AssetError):
+                generated.inspect(relative)
+
     def test_pronunciations(self):
         entries = [{"written_text": "clutch", "spoken_text": "cloch"},
                    {"written_text": "clutch", "spoken_text": "another"},

@@ -7,7 +7,7 @@ import shutil
 from uuid import uuid4
 import wave
 
-from engine.assets import AssetManager, AssetError
+from engine.assets import AssetManager, AssetError, AssetFiles
 from engine.voice_preview import SAMPLE_RATE, to_ms, timestamp, run
 
 
@@ -108,14 +108,22 @@ def assemble(folder, scenes, root):
     return manifest
 
 
+class NarrationFiles(AssetFiles):
+    # Only generated scene WAVs are accepted; the public asset catalog retains
+    # its original assets/library/ allowlist.
+    path_pattern = re.compile(r"outputs/narration/script-[1-9][0-9]*-[a-f0-9]{32}/escena-[0-9]{2,3}\.wav")
+    path_label = "outputs/narration/ (generated scene WAVs only)"
+
+
 def generate(manager, script_id, *, regenerate_position=None, provider=synthesize):
     """Serialize per episode; preserve immutable scene versions and retry safely."""
     from psycopg.types.json import Jsonb
     root = manager.files.root
+    files = NarrationFiles(root)
     output = root / "outputs" / "narration"
-    output.mkdir(parents=True, exist_ok=True)
-    if output.is_symlink() or not output.resolve().is_relative_to(root):
+    if output.parent.is_symlink() or output.is_symlink() or not output.resolve().is_relative_to(root):
         raise ValueError("Unsafe output directory")
+    output.mkdir(parents=True, exist_ok=True)
     folder = output / ("script-" + str(script_id) + "-" + uuid4().hex)
     folder.mkdir()
     try:
@@ -154,7 +162,7 @@ def generate(manager, script_id, *, regenerate_position=None, provider=synthesiz
                     old_settings = previous["settings"]
                     if all(old_settings.get(k) == v for k,v in settings.items()):
                         try:
-                            info = manager.files.inspect(previous["storage_path"])
+                            info = files.inspect(previous["storage_path"])
                             reuse = info.sha256 == previous["sha256"]
                         except AssetError:
                             pass
@@ -173,7 +181,7 @@ def generate(manager, script_id, *, regenerate_position=None, provider=synthesiz
                         words = []
                     frames = pcm_frames(path)
                     words = normalize_words(words, to_ms(frames))
-                    info = manager.files.inspect(path.relative_to(root).as_posix())
+                    info = files.inspect(path.relative_to(root).as_posix())
                     media = conn.execute("""
                         INSERT INTO production.media_files(storage_path, sha256, size_bytes, media_type)
                         VALUES (%s,%s,%s,%s) RETURNING id
