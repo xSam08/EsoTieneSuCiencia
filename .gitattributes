@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.blend binary
+*.wav binary
+*.mp3 binary
+*.mp4 binary

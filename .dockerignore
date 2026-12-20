@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+assets
+episodes
+outputs
+workflows
+tests
+**/__pycache__
+**/*.pyc

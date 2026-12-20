@@ -1,0 +1,128 @@
+name: eso-tiene-su-ciencia
+
+services:
+  postgres:
+    container_name: eso-tiene-su-ciencia-postgres
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-cp_local_admin}
+      POSTGRES_DB: postgres
+      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:-cp_local_n8n}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-cp_local_app}
+      TZ: America/Bogota
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-db.sh:/docker-entrypoint-initdb.d/01-init-db.sh:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$${N8N_DB_PASSWORD}" psql -h 127.0.0.1 -U cp_n8n -d cp_n8n -Atqc 'SELECT 1' &&
+          PGPASSWORD="$${APP_DB_PASSWORD}" psql -h 127.0.0.1 -U cp_app -d cp_app -Atqc 'SELECT 1'
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    networks:
+      - database
+
+  migrations:
+    container_name: eso-tiene-su-ciencia-migrations
+    build:
+      context: ./database
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGDATABASE: cp_app
+      PGUSER: cp_app
+      PGPASSWORD: ${APP_DB_PASSWORD:-cp_local_app}
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks:
+      - database
+
+  n8n:
+    container_name: eso-tiene-su-ciencia-n8n
+    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-2.47.7}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+      renderer:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${N8N_HOST_PORT:-5680}:5678"
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: "5432"
+      DB_POSTGRESDB_DATABASE: cp_n8n
+      DB_POSTGRESDB_USER: cp_n8n
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:-cp_local_n8n}
+      DB_POSTGRESDB_SCHEMA: public
+      GENERIC_TIMEZONE: America/Bogota
+      TZ: America/Bogota
+      N8N_HOST: localhost
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: http
+      N8N_EDITOR_BASE_URL: http://localhost:${N8N_HOST_PORT:-5680}
+      WEBHOOK_URL: http://localhost:${N8N_HOST_PORT:-5680}/
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5678/healthz/readiness').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    networks:
+      - database
+      - production
+
+  renderer:
+    container_name: eso-tiene-su-ciencia-renderer
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    environment:
+      TZ: America/Bogota
+      WORKSPACE_ROOT: /workspace
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    volumes:
+      - ./assets:/workspace/assets
+      - ./episodes:/workspace/episodes
+      - ./outputs:/workspace/outputs
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - production
+
+networks:
+  database:
+    internal: true
+  production:
+
+volumes:
+  postgres_data:
+  n8n_data:

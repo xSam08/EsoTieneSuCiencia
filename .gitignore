@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+outputs/*
+!outputs/.gitkeep
+**/frames/
+*.blend[0-9]*
+Thumbs.db
+.DS_Store
+
+# Local reusable media library (catalog metadata lives in PostgreSQL).
+assets/library/
