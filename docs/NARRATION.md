@@ -145,3 +145,72 @@ media out of Git. A provider failure rolls back data for the invocation; files
 may be preserved if the final database commit outcome is uncertain.
 The integration test uses synthetic PCM; actual provider timing, internet
 availability and perceived quality must be checked on the owner's computer.
+
+## Phase 3.3: offline owner voice (PocketTTS)
+
+The owner approved the energetic audition (20/20) and conversational
+audition (18/20) with PocketTTS 2.1.0, Spanish 24-layer model, CPU, no
+quantization or rate/pitch effect. The grave audition is not a production
+profile. Local generation uses the energetic profile by default; the
+conversational profile is selectable. The former Edge TTS path remains
+explicitly online and never activates on an offline failure.
+
+The optional worker installs the tested PocketTTS version and CPU PyTorch
+2.16.0, uses only the private database network and reads the already-cached
+model weights and private voice states. No Hugging Face token or Docker socket
+is passed to the worker. Image builds require network access to install
+dependencies but generation is offline. Do not publish voice states or
+reference audio (store outside the repository). The shared model cache is
+mounted read-only, only its Hub cache subdirectory, not the full application
+data volume. Do not delete VoiceStudio or PostgreSQL volumes.
+
+The owner has accepted model access/conditions; see the upstream
+[CC BY 4.0 model card and use conditions](https://huggingface.co/kyutai/pocket-tts)
+and [MIT code](https://github.com/kyutai-labs/pocket-tts). Credit Kyutai and
+link the model/license when publishing, use only authorized voices, and
+never misrepresent synthesized audio as a genuine recording. No publication
+or upload is part of this command.
+
+### Run on Windows
+
+With the already-installed VoiceStudio test container and exported profiles,
+first confirm the actual cache path (no token is printed):
+
+```powershell
+docker exec voicestudio-test /app/omnivoice_data/engines/pockettts/pockettts/.venv/bin/python -c "from huggingface_hub import constants; print(constants.HF_HUB_CACHE)"
+```
+
+If it prints `/app/omnivoice_data/huggingface/hub`, use the defaults below.
+If it differs, set POCKET_CACHE_SUBPATH to the actual relative Hub cache
+path inside the voicestudio-data volume (not the whole data directory).
+The exported state files must have the approved filenames
+`samuel-energetico-v1.safetensors` and `samuel-conversacional-v1.safetensors`.
+
+```powershell
+cd C:\Dev\EsoTieneSuCiencia
+docker compose up -d --build
+docker compose exec renderer python3 -m unittest discover -s tests -v
+docker compose exec renderer python3 -m tests.integration_narration
+$env:APP_DB_PASSWORD = (docker compose exec -T renderer printenv PGPASSWORD).Trim()
+$env:POCKET_PROFILES_DIR = 'C:\Dev\VoiceSamples\Profiles'
+docker compose -f compose.yaml -f compose.pockettts.yaml run --rm --build --no-deps narration-local --script-id 7
+docker compose -f compose.yaml -f compose.pockettts.yaml run --rm --no-deps narration-local --script-id 7
+docker compose -f compose.yaml -f compose.pockettts.yaml run --rm --no-deps narration-local --script-id 7 --regenerate-position 1
+explorer.exe .\outputs\narration
+```
+
+Script 7 is the owner's previous synthetic QA fixture; use
+`tests.integration_narration --prepare-audition` to create one if needed.
+Add `--voice-profile samuel-conversacional-v1` for the secondary voice.
+The original Lorenzo command is unchanged and requires `--allow-online`.
+No per-word timestamps are claimed for PocketTTS: canonical SRT cues cover
+measured scene durations, and JSON explicitly marks word timing unavailable.
+The worker lazily loads the cloning-enabled model once per job and fingerprints
+the private state, model revision and settings before reusing a scene.
+The previous latest version is the reuse candidate; switching providers
+produces new versions. A failed local job does not fall back to Edge.
+
+Unit tests and synthetic PostgreSQL fixtures cover local timing and reuse;
+the real image build, model-cache compatibility, voice state and audio must
+be validated on the owner's PC before merging to dev. The 24-layer model is
+an upstream preview; future updates must be auditioned and versioned.

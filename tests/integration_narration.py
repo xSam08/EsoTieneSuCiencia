@@ -55,7 +55,34 @@ def main():
             if position:
                 assert [s["version"] for s in manifest["scenes"]] == [2, 1, 1]
         assert calls == ["El cloch.", "Esto es una prueba.", "El cloch."]
-        print("Narration PostgreSQL integration smoke test passed")
+        # Switching voices invalidates reuse; the local provider returns no word timing.
+        local_calls = []
+
+        def fake_local(text, profile, path):
+            assert profile["profile_key"] == "samuel-energetico-v1"
+            assert profile["provider"] == "pocket-tts"
+            local_calls.append(text)
+            silence(path, 1000)
+            return []
+
+        fake_local.settings = {"voice_state_sha256": "a" * 64}
+        for position, expected in ((None, [3, 2, 2]), (None, [3, 2, 2]), (1, [4, 2, 2])):
+            folder = generate(manager, sid, regenerate_position=position,
+                              profile_key="samuel-energetico-v1", provider=fake_local)
+            folders.append(folder)
+            manifest = json.loads((folder / "timing.json").read_text())
+            assert [s["version"] for s in manifest["scenes"]] == expected
+            assert all(s["spoken_word_timing"] == [] for s in manifest["scenes"])
+            assert manifest["word_timing"] == "unavailable; measured scene boundaries only"
+            assert manifest["duration_ms"] == 5000
+        assert local_calls == ["El clutch.", "Esto es una prueba.", "El clutch."]
+        fake_local.settings = {"voice_state_sha256": "b" * 64}
+        folder = generate(manager, sid, profile_key="samuel-energetico-v1", provider=fake_local)
+        folders.append(folder)
+        manifest = json.loads((folder / "timing.json").read_text())
+        assert [s["version"] for s in manifest["scenes"]] == [5, 3, 3]
+        assert local_calls[-2:] == ["El clutch.", "Esto es una prueba."]
+        print("Narration PostgreSQL integration smoke test passed (Edge and local timing/reuse)")
     finally:
         with manager.connect() as conn:
             media = conn.execute("""

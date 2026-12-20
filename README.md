@@ -98,3 +98,10 @@ Do not mount the Docker socket or expose arbitrary shell execution.
 
 Code, documentation and conventional commit messages are in English.
 Audiovisual content and narration will be in Colombian Spanish.
+
+## Local narrator (experimental phase 3.3)
+
+The owner's approved PocketTTS voice profiles are private files, not
+repository assets. Use the isolated, offline `narration-local` worker as
+described in [Narration](docs/NARRATION.md); the default stack does not install
+or run it automatically.
