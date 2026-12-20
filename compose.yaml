@@ -128,6 +128,18 @@ services:
       - database
       - production
 
+  narration-preview:
+    profiles: ["voice-preview"]
+    build:
+      context: .
+      dockerfile: docker/narration/Dockerfile
+    environment:
+      WORKSPACE_ROOT: /workspace
+    volumes:
+      - ./outputs:/workspace/outputs
+    networks:
+      - production
+
 networks:
   database:
     internal: true

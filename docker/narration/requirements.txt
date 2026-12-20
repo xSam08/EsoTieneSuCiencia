@@ -1,0 +1,3 @@
+# Pilot provider. Voice selected; commercial provider rights remain unverified.
+edge-tts==7.4.2
+psycopg[binary]>=3.2,<4

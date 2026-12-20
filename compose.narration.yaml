@@ -1,0 +1,23 @@
+# Optional override: use together with compose.yaml.
+# Requires the existing application DB password from the local environment.
+services:
+  narration:
+    profiles: ["narration"]
+    build:
+      context: .
+      dockerfile: docker/narration/Dockerfile
+    entrypoint: ["python", "-m", "engine.narration"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: cp_app
+      PGUSER: cp_app
+      PGPASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD to the existing local application DB password}
+      WORKSPACE_ROOT: /workspace
+    volumes:
+      - ./outputs:/workspace/outputs
+    networks:
+      - database
+      - production
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
