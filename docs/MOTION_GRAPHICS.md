@@ -31,11 +31,11 @@ docker compose exec renderer python3 -m engine.motion
 explorer.exe .\outputs\motion
 ```
 
-The first render writes `outputs/motion/engranajes-v1.mp4`. To render again
+The first render writes `outputs/motion/engranajes-v2.mp4`. To render again
 without replacing it, choose a new path:
 
 ```powershell
-docker compose exec renderer python3 -m engine.motion --output /workspace/outputs/motion/engranajes-v2.mp4
+docker compose exec renderer python3 -m engine.motion --output /workspace/outputs/motion/engranajes-v3.mp4
 ```
 
 Or explicitly pass `--overwrite`. The output is staged and only moved into
@@ -63,3 +63,11 @@ captions. No audio is included intentionally.
   asset-catalog integration. Then validate a second distinct scientific topic.
 - Phase 5 adds actual 3D Blender templates. Phase 6 assembles the real
   narration, synchronized captions and audio with these visual shots.
+
+## Camera pass v2
+
+The continuous camera track in engine.motion zooms from the full pair to
+2.25x at the tooth contact, pans from the driver to the driven gear and
+returns to the wide view. The close-ups intentionally crop gear rims inside
+the viewport. Labels remain in screen space. Black witness marks track each
+gear. The same gear module now determines both tooth depths.

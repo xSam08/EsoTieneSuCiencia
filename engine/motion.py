@@ -109,9 +109,9 @@ def gear_outline(teeth, radius, angle):
     return [(r * math.cos(angle + pitch*(i+f)),
              r * math.sin(angle + pitch*(i+f)))
             for i in range(teeth)
-            for f, r in ((-.5, radius*.88), (-.26, radius*.88),
-                         (-.17, radius*1.08), (.17, radius*1.08),
-                         (.26, radius*.88), (.5, radius*.88))]
+            for f, r in ((-.5, radius - 2.2*radius/teeth), (-.26, radius - 2.2*radius/teeth),
+                         (-.17, radius + 2*radius/teeth), (.17, radius + 2*radius/teeth),
+                         (.26, radius - 2.2*radius/teeth), (.5, radius - 2.2*radius/teeth))]
 
 
 @dataclass(frozen=True)
@@ -184,6 +184,25 @@ def gear_angles(seconds):
     return a, -a/2 + math.pi/24
 
 
+# Time, world focus X and Y, magnification. Keep the focus at screen (270, 431).
+CAMERA_KEYS = (
+    (0, 285, 447, 1), (.6, 285, 447, 1),
+    (2.5, 235, 447, 2.25), (3.35, 235, 447, 2.25),
+    (4.8, 185, 447, 1.65), (5.25, 185, 447, 1.65),
+    (7.45, 350, 447, 1.65), (7.9, 350, 447, 1.65),
+    (9.35, 285, 447, 1), (12, 285, 447, 1),
+)
+
+
+def camera_at(seconds):
+    for left, right in zip(CAMERA_KEYS, CAMERA_KEYS[1:]):
+        if left[0] <= seconds <= right[0]:
+            progress = ease((seconds-left[0]) / (right[0]-left[0]))
+            x, y, zoom = (lerp(a, b, progress) for a, b in zip(left[1:], right[1:]))
+            return Camera(x, y + 49/zoom, zoom)
+    raise ValueError("Time outside camera track")
+
+
 def background(canvas):
     for x in range(24, 540, 24):
         for y in range(24, 960, 24):
@@ -204,26 +223,32 @@ def frame_image(frame, width=WIDTH, height=HEIGHT):
     c.text(43, 160, shot.title[0], 30)
     c.text(43, 198, shot.title[1], 28, "cyan")
     c.text(43, 242, ("TRANSMISIÓN", "DIRECCIÓN", "RELACIÓN")[i], 12, "muted")
-    # Keep the full pair visible while moving the camera slightly.
-    camera = Camera(270 + (0 if i != 1 else -4*ease(t/1.6)), 480,
-                    1.0 if i != 1 else lerp(1, 1.035, ease(t/1.6)))
+    camera = camera_at(frame / FPS)
+    # Clip moving world geometry before compositing the fixed teaching overlays.
+    world = Canvas(width, height)
+    world.image.paste(COLORS["panel"], (0, 0, width, height))
     a, b = gear_angles(frame / FPS)
-    DRIVER.paint(c, camera, a)
-    DRIVEN.paint(c, camera, b)
-    x1, y1 = camera.point(DRIVER.x, DRIVER.y)
-    x2, y2 = camera.point(DRIVEN.x, DRIVEN.y)
+    for gear, angle in ((DRIVER, a), (DRIVEN, b)):
+        gear.paint(world, camera, angle)
+        # One unique witness mark makes complete revolutions easy to count.
+        x, y = camera.point(gear.x, gear.y)
+        radius = gear.radius * camera.zoom
+        world.circle(x + radius*.76*math.cos(angle), y + radius*.76*math.sin(angle),
+                     radius*.045, "ink")
+    if i == 1:
+        for gear, start, sweep in ((DRIVER, -2.85, 1.95), (DRIVEN, -.33, -1.67)):
+            x, y = camera.point(gear.x, gear.y)
+            world.arc_arrow(x, y, gear.radius*.5*camera.zoom, start, sweep, "white")
+    viewport = c.p((37, 276, 503, 586))
+    mask = Image.new("L", (width, height))
+    ImageDraw.Draw(mask).rounded_rectangle(c.p((37, 276, 503, 665)), round(22*c.scale), fill=255)
+    c.image.paste(world.image.crop(viewport), viewport, mask.crop(viewport))
     if i == 0:
-        # Indicate tooth contact with a pulsing callout above the mechanism.
-        touch = camera.point(DRIVER.x+DRIVER.radius, DRIVER.y)
-        c.circle(*touch, 5+2*math.sin(t*math.tau), "white")
-        c.line([(touch[0], touch[1]-9), (touch[0], 327), (155, 327)], "white", 2)
-        c.text(83, 306, "Contacto", 15)
-    elif i == 1:
-        c.arc_arrow(x1, y1, 81*camera.zoom, -2.85, 1.95, "cyan")
-        c.arc_arrow(x2, y2, 139*camera.zoom, -.33, -1.67, "amber")
-    else:
-        c.text(174, 319, "12 dientes", 15, "cyan", anchor="mt")
-        c.text(357, 300, "24 dientes", 15, "amber", anchor="mt")
+        x, y = camera.point(DRIVER.x+DRIVER.radius, DRIVER.y)
+        c.circle(x, y, 12+2*math.sin(t*math.tau), None, "white", 2)
+        c.line([(x, y-16), (x, 327), (155, 327)], "white", 2)
+        c.rect((68, 297, 171, 337), "ink", 8)
+        c.text(79, 310, "Contacto", 15)
     c.text(174, 598, "ENTRADA", 12, "cyan", anchor="mt")
     c.text(357, 598, "SALIDA", 12, "amber", anchor="mt")
     if i == 2:
@@ -235,12 +260,8 @@ def frame_image(frame, width=WIDTH, height=HEIGHT):
     c.rect((42, 698, 498, 768), "ink", 12)
     c.rect((42, 698, 47, 768), "cyan", 2)
     c.text(62, 733, shot.detail, 17, anchor="lm")
-    # A deliberate visual rhythm: progress line and a brief chapter wipe.
     c.rect((43, 811, 497, 815), "grid", 2)
     c.rect((43, 811, 43+454*(frame+1)/TOTAL_FRAMES, 815), "cyan", 2)
-    if i and t < .23:
-        remaining = 1-ease(t/.23)
-        c.rect((0, 0, 540*remaining, 960), "background")
     return c.image
 
 
@@ -278,7 +299,7 @@ def render_proof(output, *, width=WIDTH, height=HEIGHT, overwrite=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path,
-                        default=Path("/workspace/outputs/motion/engranajes-v1.mp4"))
+                        default=Path("/workspace/outputs/motion/engranajes-v2.mp4"))
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
     print(f"Motion proof complete: {render_proof(args.output, overwrite=args.overwrite)}")
