@@ -1,4 +1,7 @@
 import json
+import hashlib
+import os
+from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -6,6 +9,8 @@ import unittest
 from engine.assets import AssetFiles, AssetError
 from engine.narration import NarrationFiles, apply_pronunciations, assemble, normalize_words, pcm_frames, silence
 from engine.voice_preview import SAMPLE_RATE
+from engine.pocket_voice import PocketProvider
+from engine.narration import main
 
 
 class NarrationTests(unittest.TestCase):
@@ -64,3 +69,40 @@ class NarrationTests(unittest.TestCase):
             self.assertNotIn("cloch", srt)
             self.assertIn("00:00:03,500 --> 00:00:04,000", srt)
             self.assertEqual(json.loads((root / "timing.json").read_text()), result)
+
+    def test_local_profile_identity_and_missing_file(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "samuel-energetico-v1.safetensors"
+            with self.assertRaises(ValueError):
+                PocketProvider("samuel-energetico-v1", tmp)
+            path.write_bytes(b"synthetic state")
+            first = PocketProvider("samuel-energetico-v1", tmp)
+            self.assertEqual(first.settings["voice_state_sha256"], hashlib.sha256(b"synthetic state").hexdigest())
+            self.assertEqual(first.settings["pocket_model"], "spanish_24l")
+            self.assertIsNone(first.model)
+            path.write_bytes(b"different synthetic state")
+            second = PocketProvider("samuel-energetico-v1", tmp)
+            self.assertNotEqual(first.settings["voice_state_sha256"], second.settings["voice_state_sha256"])
+            with self.assertRaises(ValueError):
+                PocketProvider("../outside", tmp)
+            with patch.dict(os.environ, {"HF_HUB_OFFLINE": "0"}):
+                with self.assertRaises(ValueError):
+                    first._load()
+
+    def test_local_assembly_without_fabricated_timing(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            silence(root / "scene.wav", 1000)
+            scene = {"storage_path": "scene.wav", "subtitle_text": "La CPU.",
+                     "provider": "pocket-tts", "spoken_word_timing": []}
+            result = assemble(root, [scene], root)
+            self.assertEqual(result["scenes"][0]["spoken_word_timing"], [])
+            self.assertEqual(result["word_timing"], "unavailable; measured scene boundaries only")
+            self.assertIn("00:00:01,000", (root / "subtitulos.srt").read_text())
+
+    def test_online_opt_in_and_offline_refuse_online(self):
+        with patch.dict(os.environ, {"NARRATION_PROFILE": "lorenzo-v1"}):
+            with self.assertRaises(SystemExit):
+                main(["--script-id", "7"])
+            with self.assertRaises(SystemExit):
+                main(["--script-id", "7", "--voice-profile", "samuel-energetico-v1", "--allow-online"])

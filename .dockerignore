@@ -8,3 +8,5 @@ workflows
 **/__pycache__
 **/*.pyc
 compose.override.yaml
+**/*.safetensors
+private-voices

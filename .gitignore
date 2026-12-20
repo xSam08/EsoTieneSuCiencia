@@ -17,3 +17,7 @@ assets/library/
 
 # Local Compose overrides (external volumes, developer-only settings).
 compose.override.yaml
+
+# Private voice embeddings and local profile storage.
+*.safetensors
+private-voices/

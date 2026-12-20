@@ -1,0 +1,45 @@
+# Use with compose.yaml only. No public port, token, Docker socket or internet.
+services:
+  narration-local:
+    profiles: ["narration-local"]
+    build:
+      context: .
+      dockerfile: docker/pockettts/Dockerfile
+    environment:
+      PGHOST: postgres
+      PGDATABASE: cp_app
+      PGUSER: cp_app
+      PGPASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD to the existing local application DB password}
+      WORKSPACE_ROOT: /workspace
+      NARRATION_PROFILE: samuel-energetico-v1
+      POCKET_PROFILES_DIR: /voices
+      HF_HOME: /tmp/huggingface
+      HF_HUB_CACHE: /models
+      HF_HUB_OFFLINE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    volumes:
+      - ./outputs:/workspace/outputs
+      - type: bind
+        source: ${POCKET_PROFILES_DIR:?Set POCKET_PROFILES_DIR to the private profiles directory}
+        target: /voices
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: volume
+        source: pocket-cache
+        target: /models
+        read_only: true
+        volume:
+          subpath: ${POCKET_CACHE_SUBPATH:-huggingface/hub}
+    networks:
+      - database
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+
+volumes:
+  pocket-cache:
+    external: true
+    name: ${POCKET_CACHE_VOLUME:-voicestudio-data}
