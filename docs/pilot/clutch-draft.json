@@ -1,0 +1,100 @@
+{
+  "scenes": [
+    {
+      "position": 1,
+      "spoken_text": "¿Por qué se te apaga la moto cuando sueltas el cloch de golpe?",
+      "subtitle_text": "¿Por qué se te apaga la moto cuando sueltas el clutch de golpe?",
+      "visual_direction": "Semáforo en verde. La moto gris da un tirón y se detiene.",
+      "render_mode": "motion_2_5d",
+      "planned_duration_ms": 5000
+    },
+    {
+      "position": 2,
+      "spoken_text": "¡Eso tiene su ciencia, parce!",
+      "subtitle_text": "¡Eso tiene su ciencia, parce!",
+      "visual_direction": "Chispa se asoma detrás del faro. La cámara entra al motor.",
+      "render_mode": "motion_2_5d",
+      "planned_duration_ms": 3000
+    },
+    {
+      "position": 3,
+      "spoken_text": "Estás en primera, con la manigueta apretada y la moto quieta.",
+      "subtitle_text": "Estás en primera, con la manigueta apretada y la moto quieta.",
+      "visual_direction": "Acercamiento a la manigueta y al indicador de primera.",
+      "render_mode": "motion_2_5d",
+      "planned_duration_ms": 4000
+    },
+    {
+      "position": 4,
+      "spoken_text": "El motor está girando. La rueda de atrás, ni se inmuta.",
+      "subtitle_text": "El motor está girando. La rueda de atrás, ni se inmuta.",
+      "visual_direction": "Recorrer el motor y la transmisión hasta la rueda inmóvil.",
+      "render_mode": "motion_2_5d",
+      "planned_duration_ms": 4000
+    },
+    {
+      "position": 5,
+      "spoken_text": "En medio de los dos está el cloch.",
+      "subtitle_text": "En medio de los dos está el clutch.",
+      "visual_direction": "Volver por la cadena y destacar la ubicación del conjunto.",
+      "render_mode": "blender_3d",
+      "planned_duration_ms": 4000
+    },
+    {
+      "position": 6,
+      "spoken_text": "Mira estos discos. Unos van conectados al motor y los otros a la caja de cambios.",
+      "subtitle_text": "Mira estos discos. Unos van conectados al motor y los otros a la caja de cambios.",
+      "visual_direction": "Separar el paquete y alternar los discos turquesa y ámbar.",
+      "render_mode": "blender_3d",
+      "planned_duration_ms": 5000
+    },
+    {
+      "position": 7,
+      "spoken_text": "Con la manigueta apretada, los discos pueden deslizarse entre sí.",
+      "subtitle_text": "Con la manigueta apretada, los discos pueden deslizarse entre sí.",
+      "visual_direction": "Mostrar el plato de presión levantado. Solo gira el grupo del motor.",
+      "render_mode": "blender_3d",
+      "planned_duration_ms": 4000
+    },
+    {
+      "position": 8,
+      "spoken_text": "Al soltarla, unos resortes aprietan el paquete de discos.",
+      "subtitle_text": "Al soltarla, unos resortes aprietan el paquete de discos.",
+      "visual_direction": "Acercamiento lateral al plato y a los resortes.",
+      "render_mode": "blender_3d",
+      "planned_duration_ms": 4000
+    },
+    {
+      "position": 9,
+      "spoken_text": "La fricción hace que unos arrastren a los otros y la moto empieza a avanzar.",
+      "subtitle_text": "La fricción hace que unos arrastren a los otros y la moto empieza a avanzar.",
+      "visual_direction": "Seguir una marca de cada grupo hasta que giren juntas.",
+      "render_mode": "blender_3d",
+      "planned_duration_ms": 5000
+    },
+    {
+      "position": 10,
+      "spoken_text": "Pero si los juntas de golpe, al motor le cae toda la carga de una.",
+      "subtitle_text": "Pero si los juntas de golpe, al motor le cae toda la carga de una.",
+      "visual_direction": "Rebobinar. Acoplar rápido con el motor a pocas revoluciones.",
+      "render_mode": "blender_3d",
+      "planned_duration_ms": 4000
+    },
+    {
+      "position": 11,
+      "spoken_text": "Si las revoluciones bajan demasiado, se apaga.",
+      "subtitle_text": "Si las revoluciones bajan demasiado, se apaga.",
+      "visual_direction": "Las marcas se detienen y la aguja del tacómetro cae a cero.",
+      "render_mode": "motion_2_5d",
+      "planned_duration_ms": 4000
+    },
+    {
+      "position": 12,
+      "spoken_text": "Y justo ahí, el de atrás se acuerda de que tiene pito.",
+      "subtitle_text": "Y justo ahí, el de atrás se acuerda de que tiene pito.",
+      "visual_direction": "Regreso al semáforo. Chispa mira hacia atrás al aparecer una bocina dibujada.",
+      "render_mode": "motion_2_5d",
+      "planned_duration_ms": 4000
+    }
+  ]
+}
