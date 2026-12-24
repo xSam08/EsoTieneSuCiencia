@@ -93,8 +93,11 @@ def clips_to_frames(folder,shots,clips):
                         "-start_number",str(shot.start),str(folder/"%05d.png")],check=True)
 
 
-def assemble(folder, audio, shots, output, captions=True, marks=None):
-    timings = load_cues(audio, json.loads(audio.with_name("timing.json").read_text(encoding="utf8")), marks) if captions else None
+def assemble(folder, audio, shots, output, captions=True, marks=None, automatic=None):
+    timings = automatic
+    if captions and timings is None:
+        manifest = json.loads(audio.with_name("timing.json").read_text(encoding="utf8"))
+        timings = load_cues(audio, manifest, marks)
     def draw(i,w,h):
         c = Canvas(w,h)
         c.image.paste(backdrop(w,h))
@@ -131,6 +134,7 @@ def main():
     parser.add_argument("--clips",type=Path,nargs="+")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--no-captions",action="store_true")
+    group.add_argument("--auto-align", action="store_true", help="Estimate Spanish words locally instead of using saved marks")
     group.add_argument("--marks",type=Path)
     parser.add_argument("--output",type=Path)
     args = parser.parse_args()
@@ -138,6 +142,11 @@ def main():
     if output.suffix.lower()!=".mp4" or output.exists():
         parser.error("Choose a new MP4 path")
     audio,shots = read_take(args.take)
+    automatic = None
+    if args.auto_align:
+        from engine.alignment import align
+        manifest = json.loads((args.take/"timing.json").read_text(encoding="utf8"))
+        automatic = align(audio, manifest)
     print("Frames per shot:",[s.count for s in shots],flush=True)
     output.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
@@ -146,7 +155,7 @@ def main():
             clips_to_frames(folder,shots,args.clips)
         else:
             clutch(folder,shots)
-        print(assemble(folder,audio,shots,output,not args.no_captions,args.marks))
+        print(assemble(folder,audio,shots,output,not args.no_captions,args.marks,automatic))
 
 
 if __name__ == "__main__":

@@ -14,4 +14,10 @@ The renderer rounds cumulative boundaries to 30 fps and rounds the last frame up
 
 Use --no-captions for a clean export. By default the renderer displays subtitle_text verbatim apart from whitespace. Valid spoken_word_timing entries must match the written words ignoring case and punctuation. Otherwise the entire scene caption stays visible without highlighting. Split untimed text that cannot fit two lines.
 
-For PocketTTS, --marks accepts a local JSON file following engine/clutch_marks.json. Supply the SHA-256 of the entire WAV, the exact written caption per scene and one absolute [start_ms, end_ms) interval per whitespace-separated word. Use an empty array for silent scenes. Reviewed marks override provider timing. Explicit mismatches fail. The included manual estimates are picked automatically only for the matching preview WAV. Recheck marks after regeneration. No automatic speech alignment is performed.
+For PocketTTS, --marks accepts a local JSON file following engine/clutch_marks.json. Supply the SHA-256 of the entire WAV, the exact written caption per scene and one absolute [start_ms, end_ms) interval per whitespace-separated word. Use an empty array for silent scenes. Reviewed marks override provider timing. Explicit mismatches fail. The included manual estimates are picked automatically only for the matching preview WAV. Recheck marks after regeneration. This default mode does not perform speech recognition.
+
+## Automatic Spanish highlights
+
+Append `--auto-align` to the pipeline command to ignore saved marks and estimate word intervals from the WAV. This mode is mutually exclusive with --marks and --no-captions. Docker downloads Vosk 0.3.45 and the checksum-pinned Spanish model vosk-model-small-es-0.42 during build. Recognition runs locally on CPU.
+
+Each nonempty scene is decoded separately with a script-constrained vocabulary. The renderer prints absolute millisecond intervals, "silent" or "scene only". Highlights require a complete ordered match, confidence >= 0.75 for every token and non-overlapping intervals. This is an estimate, not independent verification of what was said. Spelling differences except clutch/cloch, numbers and missing words fall back to whole-scene text. Keep unmarked captions within two lines or provide reviewed marks.
