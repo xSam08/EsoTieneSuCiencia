@@ -1,4 +1,4 @@
-"""Phase 6.1. Match local visuals to a measured narration take."""
+"""Phase 6.2. Match local visuals to a measured narration take."""
 import argparse
 import json
 import os
@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image
+from engine.captions import load_cues, paint
 from engine.motion import Canvas, FPS, WIDTH, HEIGHT, backdrop, render_frames
 from engine.voice_preview import SAMPLE_RATE, to_ms
 
@@ -92,7 +93,8 @@ def clips_to_frames(folder,shots,clips):
                         "-start_number",str(shot.start),str(folder/"%05d.png")],check=True)
 
 
-def assemble(folder, audio, shots, output, captions=True):
+def assemble(folder, audio, shots, output, captions=True, marks=None):
+    timings = load_cues(audio, json.loads(audio.with_name("timing.json").read_text(encoding="utf8")), marks) if captions else None
     def draw(i,w,h):
         c = Canvas(w,h)
         c.image.paste(backdrop(w,h))
@@ -100,13 +102,9 @@ def assemble(folder, audio, shots, output, captions=True):
             if im.size != (w,h):
                 raise ValueError("Unexpected render dimensions")
             c.image.paste(im,(0,0),im if im.mode=="RGBA" else None)
-        label = next(s.caption for s in shots if i<s.stop)
-        if captions and label:
-            size = min(39, int(690/len(label)))
-            if size < 21 or "\n" in label:
-                raise ValueError("Long caption needs segmentation. Use --no-captions for this preview")
-            c.text(270,150,label,size,"ink",anchor="mm")
-            c.text(270,147,label,size,"white",anchor="mm")
+        if captions:
+            k = next(j for j,s in enumerate(shots) if i<s.stop)
+            paint(c,shots[k].caption,timings[k],i)
         return c.image
 
     video = render_frames(folder/"silent.mp4",draw,shots[-1].stop)
@@ -131,7 +129,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--take",type=Path,required=True)
     parser.add_argument("--clips",type=Path,nargs="+")
-    parser.add_argument("--no-captions",action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--no-captions",action="store_true")
+    group.add_argument("--marks",type=Path)
     parser.add_argument("--output",type=Path)
     args = parser.parse_args()
     output = args.output or Path("/workspace/outputs/video")/(args.take.name+".mp4")
@@ -146,7 +146,7 @@ def main():
             clips_to_frames(folder,shots,args.clips)
         else:
             clutch(folder,shots)
-        print(assemble(folder,audio,shots,output,not args.no_captions))
+        print(assemble(folder,audio,shots,output,not args.no_captions,args.marks))
 
 
 if __name__ == "__main__":

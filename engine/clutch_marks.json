@@ -1,0 +1,9 @@
+{
+  "audio_sha256": "0249c3942e13881fcf628f8fe04633b88464c846d48447940a7cb62fd1f5b42c",
+  "source": "Manual acoustic estimates in absolute milliseconds for the script 7 preview",
+  "scenes": [
+    {"caption": "El clutch.", "intervals": [[170, 300], [350, 540]]},
+    {"caption": "", "intervals": []},
+    {"caption": "Esto es una prueba.", "intervals": [[3560, 3720], [3720, 3810], [3810, 3980], [4040, 4280]]}
+  ]
+}
