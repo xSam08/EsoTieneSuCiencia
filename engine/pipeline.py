@@ -1,4 +1,4 @@
-"""Phase 6.2. Match local visuals to a measured narration take."""
+"""Phase 6.3. Match local visuals to a measured narration take."""
 import argparse
 import json
 import os
@@ -93,7 +93,7 @@ def clips_to_frames(folder,shots,clips):
                         "-start_number",str(shot.start),str(folder/"%05d.png")],check=True)
 
 
-def assemble(folder, audio, shots, output, captions=True, marks=None, automatic=None):
+def assemble(folder, audio, shots, output, captions=True, marks=None, automatic=None, sfx_gain=0):
     timings = automatic
     if captions and timings is None:
         manifest = json.loads(audio.with_name("timing.json").read_text(encoding="utf8"))
@@ -110,6 +110,9 @@ def assemble(folder, audio, shots, output, captions=True, marks=None, automatic=
             paint(c,shots[k].caption,timings[k],i)
         return c.image
 
+    if sfx_gain:
+        from engine.sound import mix
+        audio = mix(audio, folder/"mix.wav", shots, sfx_gain)
     video = render_frames(folder/"silent.mp4",draw,shots[-1].stop)
     staged = folder/"mux.mp4"
     subprocess.run(["ffmpeg","-v","error","-nostdin","-i",str(video),"-i",str(audio),
@@ -137,7 +140,11 @@ def main():
     group.add_argument("--auto-align", action="store_true", help="Estimate Spanish words locally instead of using saved marks")
     group.add_argument("--marks",type=Path)
     parser.add_argument("--output",type=Path)
+    parser.add_argument("--clutch-sfx", type=float, nargs="?", const=1., default=0.,
+                        help="Enable clutch effects with optional gain (0 to 2)")
     args = parser.parse_args()
+    if not 0 <= args.clutch_sfx <= 2 or (args.clips and args.clutch_sfx):
+        parser.error("Use --clutch-sfx [0..2] only on the built-in Blender clutch")
     output = args.output or Path("/workspace/outputs/video")/(args.take.name+".mp4")
     if output.suffix.lower()!=".mp4" or output.exists():
         parser.error("Choose a new MP4 path")
@@ -155,7 +162,7 @@ def main():
             clips_to_frames(folder,shots,args.clips)
         else:
             clutch(folder,shots)
-        print(assemble(folder,audio,shots,output,not args.no_captions,args.marks,automatic))
+        print(assemble(folder,audio,shots,output,not args.no_captions,args.marks,automatic,args.clutch_sfx))
 
 
 if __name__ == "__main__":

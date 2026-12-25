@@ -21,3 +21,9 @@ For PocketTTS, --marks accepts a local JSON file following engine/clutch_marks.j
 Append `--auto-align` to the pipeline command to ignore saved marks and estimate word intervals from the WAV. This mode is mutually exclusive with --marks and --no-captions. Docker downloads Vosk 0.3.45 and the checksum-pinned Spanish model vosk-model-small-es-0.42 during build. Recognition runs locally on CPU.
 
 Each nonempty scene is decoded separately with a script-constrained vocabulary. The renderer prints absolute millisecond intervals, "silent" or "scene only". Highlights require a complete ordered match, confidence >= 0.75 for every token and non-overlapping intervals. This is an estimate, not independent verification of what was said. Spelling differences except clutch/cloch, numbers and missing words fall back to whole-scene text. Keep unmarked captions within two lines or provide reviewed marks.
+
+## Clutch Foley (6.3)
+
+Add `--clutch-sfx` to the Blender preview command to synthesize contact sounds and air sweeps locally. The optional linear gain ranges from 0 (dry) to 2. For example, `--clutch-sfx 0.7` lowers the effects without adjusting narration. Omitting the flag preserves the dry export. Use a new output filename.
+
+The middle shot drives separation, return and reassembly. Effects are attenuated during the outer voice shots. The temporary mono PCM16 mix preserves the WAV sample count. External clips have no clutch event timeline and cannot use this preset.
