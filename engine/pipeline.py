@@ -1,4 +1,4 @@
-"""Phase 6.3. Match local visuals to a measured narration take."""
+"""Phase 6.4. Match local visuals to a measured narration take."""
 import argparse
 import json
 import os
@@ -93,20 +93,25 @@ def clips_to_frames(folder,shots,clips):
                         "-start_number",str(shot.start),str(folder/"%05d.png")],check=True)
 
 
-def assemble(folder, audio, shots, output, captions=True, marks=None, automatic=None, sfx_gain=0):
+def assemble(folder, audio, shots, output, captions=True, marks=None, automatic=None, sfx_gain=0, visual=None):
     timings = automatic
     if captions and timings is None:
         manifest = json.loads(audio.with_name("timing.json").read_text(encoding="utf8"))
         timings = load_cues(audio, manifest, marks)
     def draw(i,w,h):
         c = Canvas(w,h)
-        c.image.paste(backdrop(w,h))
-        with Image.open(folder/f"{i:05}.png") as im:
-            if im.size != (w,h):
-                raise ValueError("Unexpected render dimensions")
-            c.image.paste(im,(0,0),im if im.mode=="RGBA" else None)
+        k = next(j for j,s in enumerate(shots) if i<s.stop)
+        if visual is not None:
+            shot = shots[k]
+            progress = (i-shot.start)/max(1,shot.count-1)
+            c.image.paste(visual(k,progress,w,h))
+        else:
+            c.image.paste(backdrop(w,h))
+            with Image.open(folder/f"{i:05}.png") as im:
+                if im.size != (w,h):
+                    raise ValueError("Unexpected render dimensions")
+                c.image.paste(im,(0,0),im if im.mode=="RGBA" else None)
         if captions:
-            k = next(j for j,s in enumerate(shots) if i<s.stop)
             paint(c,shots[k].caption,timings[k],i)
         return c.image
 

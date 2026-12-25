@@ -27,3 +27,13 @@ Each nonempty scene is decoded separately with a script-constrained vocabulary. 
 Add `--clutch-sfx` to the Blender preview command to synthesize contact sounds and air sweeps locally. The optional linear gain ranges from 0 (dry) to 2. For example, `--clutch-sfx 0.7` lowers the effects without adjusting narration. Omitting the flag preserves the dry export. Use a new output filename.
 
 The middle shot drives separation, return and reassembly. Effects are attenuated during the outer voice shots. The temporary mono PCM16 mix preserves the WAV sample count. External clips have no clutch event timeline and cannot use this preset.
+
+## Offline multi-shot job (6.4)
+
+After rebuilding the renderer, run from the migrated Windows checkout with the local compose.override.yaml present:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\gear-preview.ps1
+
+The script uses the already provisioned local voice and model cache. It runs an isolated preview outside the approved database scripts. The voice stage synthesizes five Spanish lines. The renderer times five camera shots and gear contact sounds to the actual WAV and applies automatic captions. Frame images go directly to FFmpeg. The target is about 20 seconds. No time stretching is applied.
+
+Each invocation creates outputs/video/gears-ID with job.json, scene WAVs, narration, timing, SRT and the final video.mp4. States are narrating, ready, rendering, complete or failed. After a handled render failure, pass -Resume ID to reuse the voice. A completed video cannot be overwritten. A hard crash can leave render.lock in place. Check for active renders before removing a stale empty lock directory. This CLI runs one local job, without an HTTP worker or n8n scheduler.

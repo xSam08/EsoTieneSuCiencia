@@ -59,17 +59,19 @@ def waveform(event, seed):
             yield (snap+ring)*min(1,i/30,(n-i)/150)
 
 
-def mix(source, output, shots, gain=1.0):
+def mix(source, output, shots, gain=1.0, *, events=None):
     if not 0 <= gain <= 2:
         raise ValueError("Expected SFX gain between 0 and 2")
-    events = clutch_events(shots)
+    clutch = events is None
+    if clutch:
+        events = clutch_events(shots)
     with wave.open(str(source), "rb") as src:
         if src.getparams()[:3] != (1,2,RATE):
             raise ValueError("Expected mono PCM16 at 48 kHz")
         pcm = array("h", src.readframes(src.getnframes()))
     if sys.byteorder != "little":
         pcm.byteswap()
-    left, right = (round(f*RATE/FPS) for f in (shots[1].start, shots[1].stop))
+    left, right = (round(f*RATE/FPS) for f in (shots[1].start, shots[1].stop)) if clutch else (0,0)
     if right >= len(pcm):
         raise ValueError("Missing final shot audio")
     effects = array("f", [0]) * len(pcm)
