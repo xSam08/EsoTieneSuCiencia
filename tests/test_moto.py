@@ -39,3 +39,29 @@ class MotoTests(unittest.TestCase):
             calls.clear()
             voice(Path(tmp)/"003",speak,story="moto",source=folder,retake=[3])
             self.assertEqual(calls,[MOTO[2]])
+
+    def test_transitions(self):
+        from PIL import Image
+        from engine.moto import transitions
+        from engine.pipeline import Shot
+        shots = [Shot(i*60,(i+1)*60,t) for i,t in enumerate(MOTO)]
+        def raw(index,p,w,h):
+            self.assertTrue(0 <= p <= 1)
+            return Image.new("RGB",(w,h),"white" if index%2 else "black")
+        draw = transitions(raw,shots)
+        for i in range(5):
+            self.assertEqual(draw(i,.5,90,160).tobytes(),raw(i,.5,90,160).tobytes())
+        fade = draw(0,1,90,160)
+        self.assertTrue(0 < fade.getpixel((45,80))[0] < 255)
+        iris = draw(1,1,90,160)
+        self.assertLess(iris.getpixel((45,80))[0],iris.getpixel((1,1))[0])
+        wipe = draw(2,1,90,160)
+        self.assertLess(wipe.getpixel((1,80))[0],wipe.getpixel((89,80))[0])
+        self.assertEqual(draw(4,0,90,160).getpixel((45,80))[0],0)
+
+    def test_short_shots(self):
+        from engine.moto import transitions
+        from engine.pipeline import Shot
+        shots = [Shot(i,i+1,t) for i,t in enumerate(MOTO)]
+        draw = transitions(lambda i,p,w,h:i,shots)
+        self.assertEqual([draw(i,0,90,160) for i in range(5)],list(range(5)))

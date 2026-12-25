@@ -10,9 +10,9 @@ def phase(index, p):
         1, 1, .25, 1, 2)[index] * ease((p-.05)/.9)
 
 
-def draw(index, p, width, height):
+def draw(index, p, width, height, *, transmission=False):
     c = Canvas(width, height)
-    angle = phase(index, p)
+    angle = phase(index, p) * (-1 if transmission else 1)
     a = AXIS + angle
     b = AXIS + pi/24 - angle/2
     x, y = tooth(a)
@@ -25,8 +25,29 @@ def draw(index, p, width, height):
         camera = Camera(x,y,lerp(3.3,5,t))
     else:
         camera = Camera(268,435,.92)
+    if transmission:
+        # Centre the output shaft for the match to the chain drive.
+        u = ease((p-.63)/.37)
+        camera = Camera(lerp(camera.x,DRIVEN.x,u),lerp(camera.y,DRIVEN.y,u),
+                        camera.zoom+.32*u)
     background(c,camera)
+    if transmission:
+        for wheel in (DRIVER,DRIVEN):
+            x0,y0 = camera.point(wheel.x,wheel.y)
+            z = camera.zoom
+            for pad,col in ((72,"ink"),(65,"#476479"),(59,"panel"),(30,"ink")):
+                c.circle(x0,y0,(wheel.radius+pad)*z,col)
+            for j in range(12):
+                phi = AXIS+tau*j/12
+                if abs(cos(phi-AXIS))>.87:
+                    continue
+                radius = (wheel.radius+45)*z
+                sx,sy = x0+radius*cos(phi),y0+radius*sin(phi)
+                c.circle(sx,sy,9*z,"ink","muted",2*z)
+                c.line([(sx-4*z,sy),(sx+4*z,sy)],"blue",2*z)
     for gear,rotation,offset,direction in ((DRIVER,a,angle,1),(DRIVEN,b,-angle/2,-1)):
+        if transmission:
+            direction *= -1
         gear.paint(c,camera,rotation)
         u,v = camera.point(gear.x,gear.y)
         r = gear.radius*camera.zoom

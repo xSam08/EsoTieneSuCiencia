@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 from engine.motion import Canvas, Camera, backdrop, ease, lerp, FPS
 from engine.ratio import draw as gears
 from engine.sound import Event
@@ -36,7 +36,9 @@ def drive(index, p, angle, width, height):
     c.image.paste(backdrop(width,height))
     t = ease(p)
     if index == 0:
-        cam = Camera(lerp(42,0,t),-42,lerp(.87,1.72,t))
+        push = ease((p-.25)/.75)
+        cam = Camera(lerp(48,536,push),lerp(-42,-104,push),
+                     .85+.15*t+1.94*push**2)
     elif index == 3:
         cam = Camera(400*(1-ease((p-.12)/.74)), -42*t-54*sin(p*tau/2),
                      1.72+.68*(1-t)-.83*sin(p*tau/2))
@@ -54,17 +56,42 @@ def drive(index, p, angle, width, height):
         c.polygon([pt(*v) for v in points],color)
 
     travel = angle*242
-    disc(157-travel*.035,-220,76,"#ffb85b")
+    # The distant ridge slides more slowly than the buildings and asphalt.
+    for i in range(52):
+        y = -620+i*10
+        col = tuple(round(lerp(a,b,(i/51)**1.6)) for a,b in
+                    zip((12,28,48),(224,119,75)))
+        poly([(-600,y),(1000,y),(1000,y+11),(-600,y+11)],col)
+    disc(157-travel*.035,-220,76,"#ffbd70")
+    for j in range(7):
+        x = (j*281-travel*.05)%1600-500
+        line([(x,-355+j*23),(x+125,-355+j*23)],"#c47a68",3)
     for layer,col in enumerate(("#365566","#213e54","#132a40")):
         for j in range(-7,9):
             x = 171*j-travel*.045*(layer+1)
             y = -168+layer*89+58*sin(j*13+layer)
             poly([(x-230,242),(x,y),(x+290,242)],col)
+    for j in range(37):
+        x = (j*51-travel*.19)%1887-550
+        y = 62+42*sin(7*j)+24*cos(j*4)
+        poly([(x,y),(x+47,y),(x+47,242),(x,242)],"#112337")
+        for row in range(3):
+            for k in range(3):
+                a,b = x+7+k*12,y+12+row*15
+                line([(a,b),(a+6,b)],"#ca945b" if (row+j+3*k)%7==0 else "#2c4559",5)
+    for j in range(14):
+        x = 132*j-travel*.53%132-490
+        line([(x,196),(x,242)],"panel",9)
+    line([(-550,196),(1050,196)],"#597184",6)
     poly([(-500,242),(900,242),(900,700),(-500,700)],"#101b2a")
     line([(-500,245),(900,245)],"blue",4)
     for j in range(-3,6):
         x = j*260-travel%260
         poly([(x,311),(x+119,311),(x+109,323),(x-12,323)],"amber")
+    for j in range(28):
+        x = (j*269-travel*1.16)%1500-440
+        y = 267+j*7
+        line([(x,y),(x+31+j*3,y)],"#243449",2)
     line([(-160,244),(159,244)],"ink",8)
     # Cast wheel with offset paired spokes and a vented brake rotor.
     def polar(rad,a):
@@ -94,6 +121,27 @@ def drive(index, p, angle, width, height):
           (364,-121),(181,-251),(-142,-299)],"ink")
     poly([(-195,-344),(101,-301),(320,-292),(237,-259),(-134,-313)],"cyan")
     line([(-191,-327),(-124,-311)],"#ff6249",10)
+    # Engine casting, cooling fins and fasteners behind the output sprocket.
+    line([(287,-271),(343,65),(629,68),(735,-254)],"ink",42)
+    line([(287,-271),(343,65),(629,68),(735,-254)],"#436174",13)
+    for j in range(10):
+        x,y = 445+j*5,-330+j*17
+        line([(x,y),(x+161,y-41)],"ink",16)
+        line([(x,y),(x+161,y-41)],"muted",4)
+    for rad,col in [(137,"ink"),(125,"#567282"),(118,"panel"),(97,"ink"),
+                    (92,"blue"),(88,"panel"),(70,"#344c60"),(61,"ink")]:
+        disc(536,-104,rad,col)
+    for j in range(12):
+        b = tau*j/12
+        x,y = 536+108*cos(b),-104+108*sin(b)
+        disc(x,y,8,"ink")
+        disc(x,y,5,"muted")
+        disc(x,y,2,"panel")
+        a = b+tau*p*2
+        line([(536+40*cos(a),-104+40*sin(a)),(536+56*cos(a),-104+56*sin(a))],
+             "cyan" if j<3 else "blue",6)
+    disc(536,-104,24,"muted")
+    disc(536,-104,17,"panel")
     disc(D,0,87,"ink")
     disc(D,0,77,"panel")
     for x,rad,n,color in [(0,R,32,"amber"),(D,r,14,"cyan")]:
@@ -116,6 +164,14 @@ def drive(index, p, angle, width, height):
     for j,v in enumerate(links):
         disc(*v,6,"white" if j%11 else "amber")
         disc(*v,3,"panel")
+    # Follow one orange link along the lower run towards the rear wheel.
+    if index == 3:
+        distance = LOOP*22/66+angle*R
+        u = (distance-L-2*A*r)/L
+        x,y = links[22]
+        radius = 17*sin(u*tau/2) if 0<u<1 else 0
+        if radius>1:
+            c.circle(*pt(x,y),radius*z,None,"amber",3*z)
     return c.image
 
 
@@ -139,14 +195,65 @@ def visuals(folder, shots):
                     "--",str(folder),"engage",str(count)],check=True,
                    env=dict(os.environ,LIBGL_ALWAYS_SOFTWARE="1"))
 
-    def draw(index,p,w,h):
+    def raw(index,p,w,h):
         if index == 1:
-            image = backdrop(w,h).copy()
+            image = casing(w,h,p)
             with Image.open(folder/f"{round(p*(count-1)):05}.png") as plate:
                 image.paste(plate,(0,0),plate)
             return image
         if index == 2:
-            return gears(1,p,w,h)
+            return gears(1,p,w,h,transmission=True)
         angle = (0 if index==0 else tau*p if index==3 else tau*(1+p+.5*p*p))
         return drive(index,p,angle,w,h)
+    return transitions(raw,shots)
+
+
+def casing(w,h,p):
+    c = Canvas(w,h)
+    c.image.paste(backdrop(w,h))
+    for r0 in (322,334,415,425,487):
+        c.circle(270,480,r0,None,"#304d61",3)
+    for j in range(84):
+        a = tau*j/84
+        def point(radius):
+            return 270+radius*cos(a),480+radius*sin(a)
+        c.line([point(350),point(394 if j%7 else 403)],"#36556a",6)
+        if j%7 == 0:
+            c.circle(*point(376),17,"ink","#517389",3)
+            c.circle(*point(376),8,"panel","muted",2)
+    # Opposing arrows indicate axial compression.
+    for side in (-1,1):
+        offset = 325-93*ease(p)
+        for j in range(3):
+            y = 480+side*(offset+21*j)
+            c.line([(245,y),(270,y-side*12),(295,y)],"cyan" if j==0 else "blue",5)
+    return c.image
+
+
+def transitions(raw,shots):
+    """Use existing frames on either side of a cut. Captions stay on the audio clock."""
+    spans = [min(n,shots[i].count//2,shots[i+1].count//2)
+             for i,n in enumerate((8,7,6))]
+
+    def draw(index,p,w,h):
+        frame = round(p*(shots[index].count-1))
+        for i,n in enumerate(spans):
+            delta = shots[index].start+frame-shots[i].stop
+            if not -n <= delta < n:
+                continue
+            t = ease((delta+n+1)/(2*n+1))
+            left = raw(i,p if index==i else 1,w,h)
+            right = raw(i+1,p if index==i+1 else 0,w,h)
+            if i == 0:
+                return Image.blend(left,right,t)
+            mask = Image.new("L",(w,h))
+            brush = ImageDraw.Draw(mask)
+            if i == 1:
+                radius = t*h*.63
+                brush.ellipse((w/2-radius,h/2-radius,w/2+radius,h/2+radius),255)
+            else:
+                x = (1.35-1.7*t)*w
+                brush.polygon([(x-.25*w,0),(2*w,0),(2*w,h),(x+.25*w,h)],255)
+            return Image.composite(right,left,mask.filter(ImageFilter.GaussianBlur(w*.043)))
+        return raw(index,p,w,h)
     return draw
