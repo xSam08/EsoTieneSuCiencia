@@ -36,7 +36,7 @@ After rebuilding the renderer, run from the migrated Windows checkout with the l
 
 The script uses the already provisioned local voice and model cache. It runs an isolated preview outside the approved database scripts. The voice stage synthesizes five Spanish lines. The renderer times five camera shots and gear contact sounds to the actual WAV and applies automatic captions. Frame images go directly to FFmpeg. The target is about 20 seconds. No time stretching is applied.
 
-Each invocation creates outputs/video/gears-ID with job.json, scene WAVs, narration, timing, SRT and the final video.mp4. States are narrating, ready, rendering, complete or failed. After a handled render failure, pass -Resume ID to reuse the voice. A completed video cannot be overwritten. A hard crash can leave render.lock in place. Check for active renders before removing a stale empty lock directory. This CLI runs one local job, without an HTTP worker or n8n scheduler.
+Each invocation creates outputs/video/NNN with job.json, scene WAVs, narration, timing, SRT and the final video.mp4. States are narrating, ready, rendering, complete or failed. After a handled render failure, pass -Resume ID to reuse the voice. A completed video cannot be overwritten. A hard crash can leave render.lock in place. Check for active renders before removing a stale empty lock directory. This CLI runs one local job, without an HTTP worker or n8n scheduler.
 
 ### Speech pacing
 
@@ -45,3 +45,9 @@ Gear previews retain the original shot-N.wav files. Before rendering, the mixer 
 Use gear-preview.ps1 -Reuse SOURCE_ID for a fresh render from the five original WAV files without generating new speech. The renderer recalculates captions, animation and sound timing. The source job is left intact. The timing changes cannot repair missing syllables or change synthesized intonation.
 
 Each gear shot now starts with 100 ms of voice silence (4800 PCM samples), including the opening shot. This is separate from the adaptive tail on the preceding line. New gear speech requests five PocketTTS frames after EOS. For example, use `-Reuse SOURCE_ID -Retake "1,2,3,4"` to synthesize only the revised first four lines and copy the original fifth WAV unchanged. Reuse without retakes keeps the original wording. Both paths rebuild timing from the dry files once in a fresh folder.
+
+### Numbered video folders
+
+The PowerShell launcher reserves 001, 002, 003 and so on in launch order using outputs/video/.video-sequence and existing numeric names. Failed starts can leave gaps. Resume uses the same folder. Reuse and retakes reserve new numbers. Use -Reuse 003 or -Resume 003. Old gear IDs are also accepted.
+
+To optionally rename completed legacy jobs, close open videos and run gear-preview.ps1 -NumberExisting "ID1,ID2,ID3" with the original IDs in oldest-first order. It validates the batch first and moves each directory without overwriting existing numbers. The .legacy-job marker preserves the mapping for old commands. Repeating the same list is safe. This operation does not render or rebuild containers.
