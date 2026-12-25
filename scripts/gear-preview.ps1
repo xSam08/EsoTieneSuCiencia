@@ -1,5 +1,7 @@
 # Run from the repository root. Use -Resume <id> to retry a failed render.
-param([string]$Resume)
+param([string]$Resume, [string]$Reuse)
+if ($Resume -and $Reuse) { throw 'Choose -Resume or -Reuse.' }
+if ($Reuse -and $Reuse -notmatch '^[a-f0-9]{32}$') { throw 'Expected a source job ID.' }
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 function Invoke-PreviewDocker {
@@ -10,7 +12,7 @@ if ($Resume -and $Resume -notmatch '^[a-f0-9]{32}$') { throw 'Expected a job ID.
 $id = if ($Resume) { $Resume } else { [guid]::NewGuid().ToString('N') }
 $folder = "/workspace/outputs/video/gears-$id"
 Write-Host "Job: $id"
-if (!$Resume) {
+if (!$Resume -and !$Reuse) {
     if (!$env:POCKET_PROFILES_DIR) { $env:POCKET_PROFILES_DIR = 'C:\Dev\VoiceSamples\Profiles' }
     if (!$env:POCKET_CACHE_VOLUME) { $env:POCKET_CACHE_VOLUME = 'voicestudio-data' }
     if (!(Test-Path (Join-Path $env:POCKET_PROFILES_DIR 'samuel-energetico-v1.safetensors'))) {
@@ -23,5 +25,9 @@ if (!$Resume) {
         Invoke-PreviewDocker compose -f compose.yaml -f compose.override.yaml -f compose.pockettts.yaml run --rm --no-deps --build --entrypoint python narration-local -m engine.video_job voice $folder
     } finally { $env:APP_DB_PASSWORD = $previous }
 }
-Invoke-PreviewDocker compose exec -T renderer python3 -m engine.video_job render $folder
+if ($Reuse) {
+    Invoke-PreviewDocker compose exec -T renderer python3 -m engine.video_job render $folder --reuse "/workspace/outputs/video/gears-$Reuse"
+} else {
+    Invoke-PreviewDocker compose exec -T renderer python3 -m engine.video_job render $folder
+}
 Invoke-Item ".\outputs\video\gears-$id\video.mp4"

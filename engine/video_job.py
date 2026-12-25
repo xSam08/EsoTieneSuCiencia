@@ -21,7 +21,7 @@ def save(folder, state, **fields):
 
 
 def voice(folder, provider=None):
-    from engine.narration import assemble
+    from engine.cadence import prepare
     from engine.pocket_voice import PocketProvider
     folder.mkdir(parents=True, exist_ok=False)
     save(folder,"narrating")
@@ -35,11 +35,33 @@ def voice(folder, provider=None):
             rows.append(dict(position=i, subtitle_text=text,spoken_text=text,
                              spoken_word_timing=[],storage_path=path.name,
                              provider="pocket-tts",voice_profile=PROFILE))
-        manifest = assemble(folder,rows,folder)
+        manifest = prepare(folder,rows)
         save(folder,"ready",duration_ms=manifest["duration_ms"])
         print("Voice duration (ms):",manifest["duration_ms"])
     except Exception as exc:
         save(folder,"failed",stage="voice",error=str(exc))
+        raise
+
+
+def reuse(source, folder):
+    """Build a new preview from the original dry takes, never a previous mix."""
+    from engine.cadence import prepare
+    from shutil import copyfile
+    data = json.loads((source/"timing.json").read_text(encoding="utf8"))
+    rows = data["scenes"]
+    if tuple(row["subtitle_text"] for row in rows) != SCRIPT:
+        raise ValueError("Expected original gear script")
+    folder.mkdir(parents=True, exist_ok=False)
+    try:
+        save(folder,"preparing")
+        for i,row in enumerate(rows,1):
+            name = f"shot-{i}.wav"
+            copyfile(source/name,folder/name)
+            row.update(storage_path=name,spoken_word_timing=[])
+        manifest = prepare(folder,rows)
+        save(folder,"ready",duration_ms=manifest["duration_ms"])
+    except Exception as exc:
+        save(folder,"failed",stage="prepare",error=str(exc))
         raise
 
 
@@ -82,5 +104,10 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage",choices=["voice","render"])
     parser.add_argument("folder",type=Path)
+    parser.add_argument("--reuse",type=Path,help="Render a new folder using five dry WAVs")
     args = parser.parse_args()
+    if args.reuse:
+        if args.stage != "render":
+            parser.error("--reuse requires render")
+        reuse(args.reuse,args.folder)
     (voice if args.stage=="voice" else render)(args.folder)
