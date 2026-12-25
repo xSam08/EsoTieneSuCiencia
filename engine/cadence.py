@@ -9,6 +9,7 @@ from engine.narration import assemble, pcm_frames
 from engine.voice_preview import SAMPLE_RATE
 
 MS = SAMPLE_RATE // 1000
+LEAD_MS = 100
 
 
 def read(path):
@@ -56,7 +57,8 @@ def prepare(folder, rows):
         if i+1 < len(rows) and min(level,levels[i+1]) > 100:
             desired = 360 if row["spoken_text"].rstrip().endswith(("?","!")) else 270
             gap = max(0, desired-tails[i]-heads[i+1])
-        pcm = soften(track,gain)
+        pcm = array("h", [0]) * (MS*LEAD_MS)
+        pcm.extend(soften(track,gain))
         pcm.extend([0]*(MS*gap))
         if sys.byteorder != "little":
             pcm.byteswap()
@@ -64,6 +66,6 @@ def prepare(folder, rows):
         with wave.open(str(folder/name),"wb") as stream:
             stream.setparams((1,2,SAMPLE_RATE,0,"NONE","not compressed"))
             stream.writeframes(pcm.tobytes())
-        cooked.append(dict(row,storage_path=name,added_pause_ms=gap,
+        cooked.append(dict(row,storage_path=name,added_pause_ms=gap,lead_ms=LEAD_MS,
                            gain_db=round(20*log10(gain),2)))
     return assemble(folder,cooked,folder)

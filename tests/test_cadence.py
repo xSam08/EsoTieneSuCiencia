@@ -29,8 +29,8 @@ class CadenceTests(unittest.TestCase):
         rows = data["scenes"]
         self.assertEqual([r["added_pause_ms"] for r in rows],[0,0,210,270,0])
         self.assertAlmostEqual(rows[2]["gain_db"],2.98,places=2)
-        self.assertEqual(rows[3]["start_ms"],2450)
-        self.assertEqual(data["duration_ms"],3720)
+        self.assertEqual(rows[3]["start_ms"],2750)
+        self.assertEqual(data["duration_ms"],4220)
 
     def test_no_double_processing(self):
         target = self.root/"redo"
@@ -45,3 +45,32 @@ class CadenceTests(unittest.TestCase):
         samples = soften(array("h",[9000]*4800),1)
         self.assertEqual((samples[0],samples[-1]),(0,0))
         self.assertEqual(samples[150],9000)
+
+    def test_lead_before_every_line(self):
+        data = json.loads((self.source/"timing.json").read_text())
+        with wave.open(str(self.source/"narracion.wav")) as f:
+            for row in data["scenes"]:
+                self.assertEqual(row["lead_ms"],100)
+                f.setpos(row["start_ms"]*MS)
+                self.assertEqual(f.readframes(4800),bytes(9600))
+                self.assertTrue(any(f.readframes(100)))
+
+    def test_retake_old_job(self):
+        from engine.video_job import ORIGINAL, SCRIPT
+        manifest = self.source/"timing.json"
+        data = json.loads(manifest.read_text())
+        for row,text in zip(data["scenes"],ORIGINAL):
+            row.update(subtitle_text=text,spoken_text=text)
+        manifest.write_text(json.dumps(data))
+        seen = []
+        def speak(text, profile, path):
+            self.assertTrue(profile["preview_tail"])
+            seen.append(text)
+            line(path,3000)
+        target = self.root/"retaken"
+        voice(target,speak,source=self.source,retake=[1,2,3,4])
+        self.assertEqual(seen,list(SCRIPT[:4]))
+        self.assertEqual((self.source/"shot-5.wav").read_bytes(),(target/"shot-5.wav").read_bytes())
+        self.assertEqual([r["subtitle_text"] for r in json.loads((target/"timing.json").read_text())["scenes"]],list(SCRIPT))
+        with self.assertRaises(ValueError):
+            voice(self.root/"bad",speak,source=self.source,retake=[6])

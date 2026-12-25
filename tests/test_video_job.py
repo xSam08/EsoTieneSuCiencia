@@ -20,7 +20,7 @@ class JobTests(unittest.TestCase):
         voice(self.folder,lambda text,profile,path: silence(path,next(lengths)))
         _,shots = read_take(self.folder)
         self.assertEqual([s.caption for s in shots],list(SCRIPT))
-        self.assertEqual(shots[-1].stop,600)
+        self.assertEqual(shots[-1].stop,615)
         self.assertEqual(len(contacts(shots)),63)
         with self.assertRaises(FileExistsError):
             voice(self.folder)

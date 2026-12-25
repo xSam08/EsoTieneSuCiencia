@@ -67,7 +67,10 @@ class PocketProvider:
             self._load()
         import numpy as np
         from scipy.io.wavfile import write
-        audio = self.model.generate_audio(self.state, text, copy_state=True).detach().cpu().numpy()
+        options = {"copy_state": True}
+        if profile.get("preview_tail"):
+            options["frames_after_eos"] = 5
+        audio = self.model.generate_audio(self.state, text, **options).detach().cpu().numpy()
         audio = np.asarray(audio).reshape(-1)
         if not 0 < audio.size <= 60 * 24000 or not np.isfinite(audio).all() or not np.any(audio):
             raise ValueError("Invalid local synthesized audio")
