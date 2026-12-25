@@ -42,7 +42,7 @@ def soften(samples, gain):
     return array("h",(round(v*gain) for v in samples))
 
 
-def prepare(folder, rows):
+def prepare(folder, rows, *, target_ms=None):
     tracks = [read(folder/row["storage_path"]) for row in rows]
     levels = [sqrt(sum(v*v for v in track)/len(track)) for track in tracks]
     target = median(levels)
@@ -68,4 +68,44 @@ def prepare(folder, rows):
             stream.writeframes(pcm.tobytes())
         cooked.append(dict(row,storage_path=name,added_pause_ms=gap,lead_ms=LEAD_MS,
                            gain_db=round(20*log10(gain),2)))
+    if target_ms is not None:
+        fit_duration(folder,cooked,target_ms)
     return assemble(folder,cooked,folder)
+
+
+def fit_duration(folder, rows, target_ms):
+    """Fit spoken PCM only. Preserve the onset, gaps and complete dry recordings."""
+    import subprocess
+    lead = MS*LEAD_MS
+    gaps = [MS*r["added_pause_ms"] for r in rows]
+    paths = [folder/r["storage_path"] for r in rows]
+    available = MS*target_ms-len(rows)*lead-sum(gaps)
+    speech = [read(p)[lead:pcm_frames(p)-gap] for p,gap in zip(paths,gaps)]
+    total = sum(map(len,speech))
+    if available <= 0 or not .70 <= total/available <= 1.35:
+        raise ValueError("Review unusually long or short dry takes in Assets before rendering")
+    # atempo is approximate. Re-run from originals on overshoot, never cut a tail.
+    tempo = total/available
+    for _ in range(4):
+        tracks = []
+        for samples in speech:
+            raw = subprocess.check_output([
+                "ffmpeg","-nostdin","-v","error","-f","s16le","-ar",str(SAMPLE_RATE),
+                "-ac","1","-i","-","-af",f"atempo={tempo:.9f}","-f","s16le","-"
+            ],input=samples.tobytes())
+            if not raw or len(raw)%2:
+                raise ValueError("Invalid stretched PCM")
+            tracks.append(raw)
+        actual = sum(len(t)//2 for t in tracks)
+        if actual <= available:
+            break
+        tempo *= (actual+MS*5*len(rows))/available
+    else:
+        raise ValueError("Unable to fit narration without clipping speech")
+    extra, remainder = divmod(available-actual,len(rows))
+    for i,(row,path,raw,gap) in enumerate(zip(rows,paths,tracks,gaps)):
+        pad = extra+int(i<remainder)
+        row.update(tempo=tempo,fit_padding_samples=pad)
+        with wave.open(str(path),"wb") as stream:
+            stream.setparams((1,2,SAMPLE_RATE,0,"NONE","not compressed"))
+            stream.writeframes(bytes(2*lead)+raw+bytes(2*(gap+pad)))

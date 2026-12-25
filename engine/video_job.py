@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 
+from engine.clutch_pilot import SCRIPT as CLUTCH
+
 PROFILE = "samuel-energetico-v1"
 ORIGINAL = (
     "Parce, ¿cuántas vueltas tiene que dar este engranaje para que el otro dé una?",
@@ -32,7 +34,15 @@ MOTO = (
 )
 
 
+
+STORIES = {"gears": SCRIPT, "moto": MOTO, "clutch": CLUTCH}
+
+
 def validate(lines, story="gears"):
+    if story == "clutch":
+        if tuple(lines) != CLUTCH:
+            raise ValueError("Unexpected clutch script")
+        return
     if story == "moto":
         if tuple(lines) != MOTO:
             raise ValueError("Unexpected motorcycle script")
@@ -66,13 +76,13 @@ def voice(folder, provider=None, *, source=None, retake=(), story="gears"):
     from engine.cadence import prepare
     from engine.pocket_voice import PocketProvider
     from shutil import copyfile
-    script = {"gears": SCRIPT, "moto": MOTO}[story]
+    script = STORIES[story]
     if source is not None:
         source = assets(source)
         prior = json.loads((source/"timing.json").read_text(encoding="utf8"))["scenes"]
         validate([row["subtitle_text"] for row in prior], story)
         if not retake or not set(retake) <= set(range(1,len(script)+1)):
-            raise ValueError("Choose shot numbers 1 through 5")
+            raise ValueError(f"Choose shot numbers 1 through {len(script)}")
     elif retake:
         raise ValueError("Provide a source for retakes")
     folder = create_assets(folder)
@@ -91,7 +101,7 @@ def voice(folder, provider=None, *, source=None, retake=(), story="gears"):
             rows.append(dict(position=i, subtitle_text=text,spoken_text=text.replace("clutch","cloch"),
                              spoken_word_timing=[],storage_path=path.name,
                              provider="pocket-tts",voice_profile=PROFILE))
-        manifest = prepare(folder,rows)
+        manifest = prepare(folder,rows,target_ms=120000 if story=="clutch" else None)
         save(folder,"ready",duration_ms=manifest["duration_ms"])
         print("Voice duration (ms):",manifest["duration_ms"])
     except Exception as exc:
@@ -114,7 +124,7 @@ def reuse(source, folder, *, story="gears"):
             name = f"shot-{i}.wav"
             copyfile(source/name,folder/name)
             row.update(storage_path=name,spoken_word_timing=[])
-        manifest = prepare(folder,rows)
+        manifest = prepare(folder,rows,target_ms=120000 if story=="clutch" else None)
         save(folder,"ready",duration_ms=manifest["duration_ms"])
     except Exception as exc:
         save(folder,"failed",stage="prepare",error=str(exc))
@@ -142,7 +152,11 @@ def render(folder, *, auto=True, story="gears"):
         with TemporaryDirectory(dir=folder) as tmp:
             from engine.sound import mix
             with TemporaryDirectory() as scratch:
-                if story == "moto":
+                if story == "clutch":
+                    from engine.clutch_pilot import visuals, effects
+                    draw = visuals(Path(scratch), shots)
+                    events = effects(shots)
+                elif story == "moto":
                     from engine.moto import visuals, effects
                     draw = visuals(Path(scratch), shots)
                     events = effects(shots)
@@ -166,9 +180,9 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage",choices=["voice","render"])
     parser.add_argument("folder",type=Path)
-    parser.add_argument("--reuse",type=Path,help="Render a new folder using five dry WAVs")
+    parser.add_argument("--reuse",type=Path,help="Render a new folder using dry WAVs")
     parser.add_argument("--retake",help="Comma-separated shots to synthesize again")
-    parser.add_argument("--story",choices=["gears","moto"],default="gears")
+    parser.add_argument("--story",choices=list(STORIES),default="gears")
     args = parser.parse_args()
     if args.retake is not None:
         if args.stage != "voice" or not args.reuse:

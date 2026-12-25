@@ -1,7 +1,8 @@
 # Run from the repository root. Use -Resume <id> to retry a failed render.
 param([string]$Resume, [string]$Reuse, [string]$Retake, [string]$NumberExisting,
-      [ValidateSet('gears','moto')][string]$Story = 'gears')
-if ($Retake -and (!$Reuse -or $Retake -notmatch '^[1-5](,[1-5])*$')) { throw 'Use -Reuse ID -Retake 1,2,3,4' }
+      [ValidateSet('gears','moto','clutch')][string]$Story = 'gears')
+$pattern = if ($Story -eq 'clutch') { '^([1-9]|[12][0-9]|30)(,([1-9]|[12][0-9]|30))*$' } else { '^[1-5](,[1-5])*$' }
+if ($Retake -and (!$Reuse -or $Retake -notmatch $pattern)) { throw 'Use -Reuse ID -Retake 1,2,3,4' }
 if ($Resume -and $Reuse) { throw 'Choose -Resume or -Reuse.' }
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)

@@ -24,6 +24,7 @@ def wedge(parent, lo, hi, a, span, z, depth, color):
     bevel = obj.modifiers.new("Highlight","BEVEL")
     bevel.width = .012
     bevel.segments = 2
+    return obj
 
 
 def plate(i):

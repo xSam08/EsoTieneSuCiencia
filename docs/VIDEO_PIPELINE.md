@@ -67,3 +67,19 @@ The camera follows the engine cover into a dissolve, then opens an iris through 
 Completed previews contain only `video.mp4` and `Assets/`. The latter contains job.json, timing.json, subtitulos.srt and all WAV files. The output field in job.json is relative to the job root. Reuse, retakes and resume accept the job number for both layouts. Existing jobs retain their layout until organized.
 
 To organize completed jobs in place, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\organize-video.ps1 -Jobs "001,002"`. The script checks the entire selection before moving support files, refuses collisions and leaves the MP4 untouched. It is safe to repeat.
+
+### Piloto de dos minutos · ¿Qué se suelta al apretar el clutch?
+
+Ejecuta desde la raíz del proyecto tras reconstruir el renderer.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\clutch-preview.ps1
+```
+
+El guion de `engine/clutch_pilot.py` contiene 30 intervenciones. El montaje usa el perfil local Samuel energético y conserva los WAV originales. Tras medir el audio adapta el tempo sin recortar palabras, reserva 100 ms al inicio de cada intervención y distribuye el sobrante en las pausas. Si la relación inicial de tempo queda fuera de 0,70 a 1,35, revisa los WAV en Assets. El objetivo es 5 760 000 muestras mono a 48 kHz y 3600 fotogramas a 30 fps. Los subtítulos se calculan después del ajuste. La duración de cada intervención depende de la locución.
+
+El renderer guarda temporalmente los fotogramas JPEG en su propio sistema de archivos. Deja varios GB libres en Docker. Tras un fallo de render con narración completa puedes añadir `-Resume 003`. Para repetir las frases 12 y 21 usa `-Reuse 003 -Retake "12,21"`. Sustituye 003 por el número real de este piloto.
+
+**Criterio visual para nuevas historias.** Cada componente que se explica debe tener geometría 3D propia, con su punto de montaje, eje y movimiento. La gráfica 2D se reserva para rótulos, indicadores y apoyos. Antes de aprobar un episodio, comprobar que se identifica cada pieza, se ve cómo encaja y se entiende qué cambia en funcionamiento.
+
+El modelo didáctico es genérico. Cuatro discos de fricción alternan con tres de acero. Las distancias, velocidades y colores se exageran y se abre una ventana virtual en la campana para ver el deslizamiento. Se omiten los elementos de fijación y el mecanismo de accionamiento. No representa el despiece de un modelo comercial específico.
