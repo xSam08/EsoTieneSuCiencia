@@ -42,4 +42,4 @@ services:
 volumes:
   pocket-cache:
     external: true
-    name: ${POCKET_CACHE_VOLUME:-voicestudio-data}
+    name: ${POCKET_CACHE_VOLUME:-eso-tiene-su-ciencia_pocket_cache}

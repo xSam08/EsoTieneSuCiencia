@@ -24,7 +24,7 @@ $folder = "/workspace/outputs/video/$id"
 Write-Host "Job: $id"
 if (!$Resume -and (!$Reuse -or $Retake)) {
     if (!$env:POCKET_PROFILES_DIR) { $env:POCKET_PROFILES_DIR = 'C:\Dev\VoiceSamples\Profiles' }
-    if (!$env:POCKET_CACHE_VOLUME) { $env:POCKET_CACHE_VOLUME = 'voicestudio-data' }
+    if (!$env:POCKET_CACHE_VOLUME) { $env:POCKET_CACHE_VOLUME = 'eso-tiene-su-ciencia_pocket_cache' }
     if (!(Test-Path (Join-Path $env:POCKET_PROFILES_DIR 'samuel-energetico-v1.safetensors'))) {
         throw 'Missing local voice profile. Check POCKET_PROFILES_DIR.'
     }

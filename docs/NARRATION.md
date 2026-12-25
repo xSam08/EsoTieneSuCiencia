@@ -162,7 +162,7 @@ is passed to the worker. Image builds require network access to install
 dependencies but generation is offline. Do not publish voice states or
 reference audio (store outside the repository). The shared model cache is
 mounted read-only, only its Hub cache subdirectory, not the full application
-data volume. Do not delete VoiceStudio or PostgreSQL volumes.
+data volume. Do not delete the dedicated PocketTTS cache or PostgreSQL volumes.
 
 The owner has accepted model access/conditions; see the upstream
 [CC BY 4.0 model card and use conditions](https://huggingface.co/kyutai/pocket-tts)
@@ -173,16 +173,12 @@ or upload is part of this command.
 
 ### Run on Windows
 
-With the already-installed VoiceStudio test container and exported profiles,
-first confirm the actual cache path (no token is printed):
+The local worker uses the dedicated external Docker volume
+`eso-tiene-su-ciencia_pocket_cache`. The model cache must be
+pre-populated under `huggingface/hub` before offline generation.
+The volume can be overridden using POCKET_CACHE_VOLUME and its
+relative cache path using POCKET_CACHE_SUBPATH.
 
-```powershell
-docker exec voicestudio-test /app/omnivoice_data/engines/pockettts/pockettts/.venv/bin/python -c "from huggingface_hub import constants; print(constants.HF_HUB_CACHE)"
-```
-
-If it prints `/app/omnivoice_data/huggingface/hub`, use the defaults below.
-If it differs, set POCKET_CACHE_SUBPATH to the actual relative Hub cache
-path inside the voicestudio-data volume (not the whole data directory).
 The exported state files must have the approved filenames
 `samuel-energetico-v1.safetensors` and `samuel-conversacional-v1.safetensors`.
 
