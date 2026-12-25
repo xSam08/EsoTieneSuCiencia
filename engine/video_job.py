@@ -23,7 +23,22 @@ SCRIPT = (
 )
 
 
-def validate(lines):
+MOTO = (
+    "Si el motor ya está girando, ¿por qué la moto sigue quieta?",
+    "En primera, al soltar el clutch, los discos se aprietan.",
+    "La fricción transmite el giro a los engranajes de la caja.",
+    "De ahí, el piñón mueve la cadena y la cadena gira la corona.",
+    "Y como la corona va unida a la rueda, ¡arrancamos, parce!",
+)
+
+
+def validate(lines, story="gears"):
+    if story == "moto":
+        if tuple(lines) != MOTO:
+            raise ValueError("Unexpected motorcycle script")
+        return
+    if story != "gears":
+        raise ValueError("Unknown story")
     if len(lines) != len(SCRIPT) or any(
         line not in (old, new) for line, old, new in zip(lines, ORIGINAL, SCRIPT)
     ):
@@ -36,14 +51,15 @@ def save(folder, state, **fields):
     os.replace(temp,folder/"job.json")
 
 
-def voice(folder, provider=None, *, source=None, retake=()):
+def voice(folder, provider=None, *, source=None, retake=(), story="gears"):
     from engine.cadence import prepare
     from engine.pocket_voice import PocketProvider
     from shutil import copyfile
+    script = {"gears": SCRIPT, "moto": MOTO}[story]
     if source is not None:
         prior = json.loads((source/"timing.json").read_text(encoding="utf8"))["scenes"]
-        validate([row["subtitle_text"] for row in prior])
-        if not retake or not set(retake) <= set(range(1,len(SCRIPT)+1)):
+        validate([row["subtitle_text"] for row in prior], story)
+        if not retake or not set(retake) <= set(range(1,len(script)+1)):
             raise ValueError("Choose shot numbers 1 through 5")
     elif retake:
         raise ValueError("Provide a source for retakes")
@@ -53,14 +69,14 @@ def voice(folder, provider=None, *, source=None, retake=()):
     try:
         speak = provider or PocketProvider(PROFILE)
         rows = []
-        for i,text in enumerate(SCRIPT,1):
+        for i,text in enumerate(script,1):
             path = folder/f"shot-{i}.wav"
             if source is not None and i not in retake:
                 text = prior[i-1]["subtitle_text"]
                 copyfile(source/path.name,path)
             else:
-                speak(text,profile,path)
-            rows.append(dict(position=i, subtitle_text=text,spoken_text=text,
+                speak(text.replace("clutch","cloch"),profile,path)
+            rows.append(dict(position=i, subtitle_text=text,spoken_text=text.replace("clutch","cloch"),
                              spoken_word_timing=[],storage_path=path.name,
                              provider="pocket-tts",voice_profile=PROFILE))
         manifest = prepare(folder,rows)
@@ -71,13 +87,13 @@ def voice(folder, provider=None, *, source=None, retake=()):
         raise
 
 
-def reuse(source, folder):
+def reuse(source, folder, *, story="gears"):
     """Build a new preview from the original dry takes, never a previous mix."""
     from engine.cadence import prepare
     from shutil import copyfile
     data = json.loads((source/"timing.json").read_text(encoding="utf8"))
     rows = data["scenes"]
-    validate([row["subtitle_text"] for row in rows])
+    validate([row["subtitle_text"] for row in rows], story)
     folder.mkdir(parents=True, exist_ok=False)
     try:
         save(folder,"preparing")
@@ -92,9 +108,8 @@ def reuse(source, folder):
         raise
 
 
-def render(folder, *, auto=True):
+def render(folder, *, auto=True, story="gears"):
     from engine.pipeline import read_take, assemble
-    from engine.ratio import draw
     from tempfile import TemporaryDirectory
     output = folder/"video.mp4"
     if output.exists():
@@ -103,7 +118,7 @@ def render(folder, *, auto=True):
     lock.mkdir()
     try:
         audio,shots = read_take(folder)
-        validate([s.caption for s in shots])
+        validate([s.caption for s in shots], story)
         save(folder,"rendering",frames=shots[-1].stop)
         manifest = json.loads((folder/"timing.json").read_text(encoding="utf8"))
         times = [()] * len(shots)
@@ -112,9 +127,16 @@ def render(folder, *, auto=True):
             times = align(audio,manifest)
         with TemporaryDirectory(dir=folder) as tmp:
             from engine.sound import mix
-            from engine.ratio import contacts
-            mixed = mix(audio,Path(tmp)/"gears.wav",shots,events=contacts(shots))
-            assemble(Path(tmp),mixed,shots,output,automatic=times,visual=draw)
+            with TemporaryDirectory() as scratch:
+                if story == "moto":
+                    from engine.moto import visuals, effects
+                    draw = visuals(Path(scratch), shots)
+                    events = effects(shots)
+                else:
+                    from engine.ratio import draw, contacts
+                    events = contacts(shots)
+                mixed = mix(audio,Path(tmp)/"mix.wav",shots,events=events)
+                assemble(Path(tmp),mixed,shots,output,automatic=times,visual=draw)
         save(folder,"complete",frames=shots[-1].stop,duration_ms=manifest["duration_ms"],
              output=output.name,shots=[dict(start=s.start,stop=s.stop,words=len(t))
                                       for s,t in zip(shots,times)])
@@ -132,14 +154,15 @@ if __name__=="__main__":
     parser.add_argument("folder",type=Path)
     parser.add_argument("--reuse",type=Path,help="Render a new folder using five dry WAVs")
     parser.add_argument("--retake",help="Comma-separated shots to synthesize again")
+    parser.add_argument("--story",choices=["gears","moto"],default="gears")
     args = parser.parse_args()
     if args.retake is not None:
         if args.stage != "voice" or not args.reuse:
             parser.error("--retake needs voice and --reuse")
-        voice(args.folder,source=args.reuse,retake=[int(n) for n in args.retake.split(",")])
+        voice(args.folder,story=args.story,source=args.reuse,retake=[int(n) for n in args.retake.split(",")])
         raise SystemExit(0)
     if args.reuse:
         if args.stage != "render":
             parser.error("--reuse requires render")
-        reuse(args.reuse,args.folder)
-    (voice if args.stage=="voice" else render)(args.folder)
+        reuse(args.reuse,args.folder,story=args.story)
+    (voice if args.stage=="voice" else render)(args.folder,story=args.story)

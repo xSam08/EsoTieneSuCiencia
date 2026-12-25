@@ -51,3 +51,9 @@ Each gear shot now starts with 100 ms of voice silence (4800 PCM samples), inclu
 The PowerShell launcher reserves 001, 002, 003 and so on in launch order using outputs/video/.video-sequence and existing numeric names. Failed starts can leave gaps. Resume uses the same folder. Reuse and retakes reserve new numbers. Use -Reuse 003 or -Resume 003. Old gear IDs are also accepted.
 
 To optionally rename completed legacy jobs, close open videos and run gear-preview.ps1 -NumberExisting "ID1,ID2,ID3" with the original IDs in oldest-first order. It validates the batch first and moves each directory without overwriting existing numbers. The .legacy-job marker preserves the mapping for old commands. Repeating the same list is safe. This operation does not render or rebuild containers.
+
+### Motorcycle preview
+
+Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\moto-preview.ps1` after rebuilding the renderer. This uses the same local Samuel profile, offline model cache and numbered output sequence as gear-preview. No prior take or database seed is required. Use `-Resume 001` after a failed render or `-Reuse 001 -Retake "2,4"` to regenerate two voice lines in a new folder. Substitute the actual job number. Only reuse takes from the same story.
+
+The five shots follow the rear wheel, the clutch engaging in Blender, a schematic gear pair, the chain and the launch. The model illustrates power flow with exaggerated plate clearance and illustrative speeds. Each shot follows the measured narration including 100 ms of lead silence. The spoken spelling is cloch and the caption is clutch. Blender frames are temporary inside the renderer.

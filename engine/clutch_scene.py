@@ -46,7 +46,7 @@ def smooth(t):
     return t*t*(3-2*t)
 
 
-def render(folder, lengths):
+def render(folder, lengths, engage=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_WORKBENCH"
@@ -73,6 +73,10 @@ def render(folder, lengths):
             spread = math.sin(math.pi*p)**2 if shot == 1 else 0
             tilt = .88-.53*spread+.3*(smooth(p) if shot==2 else 0)
             distance = 12.6+2.5*spread-2.8*(1-smooth(p) if shot==0 else 0)
+            if engage:
+                spread = 1-smooth(min(1,max(0,(p-.16)/.56)))
+                tilt = .27+.65*smooth(p)
+                distance = 15.6-5.4*smooth(p)
             az = -.63+.45*time
             cam.location = Vector((math.sin(az)*math.cos(tilt),
                                    -math.cos(az)*math.cos(tilt),math.sin(tilt)))*distance
@@ -81,6 +85,11 @@ def render(folder, lengths):
                 obj.location.z = (i-3)*(.175+.70*spread)
                 obj.rotation_euler.z = time*1.1 + (smooth(p)*math.tau/3
                                                     if shot==1 and i%2==0 else 0)
+                if engage:
+                    # Steel catches up as the friction plates clamp.
+                    u = min(1,max(0,(p-.52)/.20))
+                    driven = .1*u*u + max(0,p-.72)
+                    obj.rotation_euler.z = count/30*1.8*(driven if i%2 else p)
             scene.render.filepath = str(folder/f"{frame:05}.png")
             bpy.ops.render.render(write_still=True)
             frame += 1
@@ -88,4 +97,5 @@ def render(folder, lengths):
 
 if __name__ == "__main__":
     folder, *counts = sys.argv[sys.argv.index("--")+1:]
-    render(Path(folder),list(map(int,counts)))
+    engage = counts[0] == "engage"
+    render(Path(folder),list(map(int,counts[1:] if engage else counts)),engage)

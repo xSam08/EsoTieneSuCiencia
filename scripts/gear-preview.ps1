@@ -1,5 +1,6 @@
 # Run from the repository root. Use -Resume <id> to retry a failed render.
-param([string]$Resume, [string]$Reuse, [string]$Retake, [string]$NumberExisting)
+param([string]$Resume, [string]$Reuse, [string]$Retake, [string]$NumberExisting,
+      [ValidateSet('gears','moto')][string]$Story = 'gears')
 if ($Retake -and (!$Reuse -or $Retake -notmatch '^[1-5](,[1-5])*$')) { throw 'Use -Reuse ID -Retake 1,2,3,4' }
 if ($Resume -and $Reuse) { throw 'Choose -Resume or -Reuse.' }
 $ErrorActionPreference = 'Stop'
@@ -32,12 +33,12 @@ if (!$Resume -and (!$Reuse -or $Retake)) {
         $env:APP_DB_PASSWORD = 'unused-preview'
         $extra = @()
         if ($Retake) { $extra = @('--reuse', "/workspace/outputs/video/$sourceJob", '--retake', $Retake) }
-        Invoke-PreviewDocker compose -f compose.yaml -f compose.override.yaml -f compose.pockettts.yaml run --rm --no-deps --build --entrypoint python narration-local -m engine.video_job voice $folder @extra
+        Invoke-PreviewDocker compose -f compose.yaml -f compose.override.yaml -f compose.pockettts.yaml run --rm --no-deps --build --entrypoint python narration-local -m engine.video_job voice $folder --story $Story @extra
     } finally { $env:APP_DB_PASSWORD = $previous }
 }
 if ($Reuse -and !$Retake) {
-    Invoke-PreviewDocker compose exec -T renderer python3 -m engine.video_job render $folder --reuse "/workspace/outputs/video/$sourceJob"
+    Invoke-PreviewDocker compose exec -T renderer python3 -m engine.video_job render $folder --story $Story --reuse "/workspace/outputs/video/$sourceJob"
 } else {
-    Invoke-PreviewDocker compose exec -T renderer python3 -m engine.video_job render $folder
+    Invoke-PreviewDocker compose exec -T renderer python3 -m engine.video_job render $folder --story $Story
 }
 Invoke-Item ".\outputs\video\$id\video.mp4"
