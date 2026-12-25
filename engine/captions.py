@@ -69,7 +69,7 @@ def paint(c, caption, times, frame):
     ms = frame*1000/FPS
     active = next((i for i,(a,b) in enumerate(times) if a<=ms<b),None)
     # Fit measured text widths. Untimed text must remain entirely visible.
-    for size in range(42,17,-1):
+    for size in range(42,15,-1):
         face = font(round(size*c.scale))
         lines = [[]]
         for i,w in enumerate(words):

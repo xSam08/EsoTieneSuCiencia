@@ -51,6 +51,8 @@ def timeline(manifest, samples):
 
 
 def read_take(folder):
+    if (folder/"Assets"/"timing.json").is_file():
+        folder = folder/"Assets"
     audio = folder/"narracion.wav"
     with wave.open(str(audio),"rb") as stream:
         if stream.getparams()[:3] != (1,2,SAMPLE_RATE):
@@ -157,7 +159,7 @@ def main():
     automatic = None
     if args.auto_align:
         from engine.alignment import align
-        manifest = json.loads((args.take/"timing.json").read_text(encoding="utf8"))
+        manifest = json.loads((audio.parent/"timing.json").read_text(encoding="utf8"))
         automatic = align(audio, manifest)
     print("Frames per shot:",[s.count for s in shots],flush=True)
     output.parent.mkdir(parents=True,exist_ok=True)

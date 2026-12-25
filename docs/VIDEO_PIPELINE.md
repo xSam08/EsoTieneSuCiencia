@@ -61,3 +61,9 @@ The five shots follow the rear wheel, the clutch engaging in Blender, a schemati
 Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\moto-preview.ps1 -Reuse 001` to compare the new visuals against the first motorcycle take. This keeps the original dry narration and writes to the next available folder.
 
 The camera follows the engine cover into a dissolve, then opens an iris through the clutch and matches the gearbox output shaft to the front sprocket with a soft wipe. An amber ring follows one link towards the rear sprocket. The last cut continues the wheel movement directly. All three transitions use frames inside the existing timeline, before caption compositing. The separate gear preview keeps its original camera and rotation.
+
+### Job files
+
+Completed previews contain only `video.mp4` and `Assets/`. The latter contains job.json, timing.json, subtitulos.srt and all WAV files. The output field in job.json is relative to the job root. Reuse, retakes and resume accept the job number for both layouts. Existing jobs retain their layout until organized.
+
+To organize completed jobs in place, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\organize-video.ps1 -Jobs "001,002"`. The script checks the entire selection before moving support files, refuses collisions and leaves the MP4 untouched. It is safe to repeat.

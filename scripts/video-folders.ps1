@@ -1,3 +1,9 @@
+function Get-VideoAssets([string]$Folder) {
+    $assets = Join-Path $Folder 'Assets'
+    if (Test-Path -LiteralPath (Join-Path $assets 'job.json') -PathType Leaf) { return $assets }
+    return $Folder
+}
+
 # Keep the old ID inside a renamed job so saved commands still find its WAVs.
 function Resolve-VideoJob([string]$Root, [string]$Key) {
     if ($Key -match '^(?:gears-)?([a-f0-9]{32})$') {
@@ -5,7 +11,7 @@ function Resolve-VideoJob([string]$Root, [string]$Key) {
         if (Test-Path -LiteralPath (Join-Path $Root $legacy) -PathType Container) { return $legacy }
         foreach ($entry in Get-ChildItem -LiteralPath $Root -Directory) {
             if ($entry.Name -notmatch '^[0-9]{3,}$') { continue }
-            $marker = Join-Path $entry.FullName '.legacy-job'
+            $marker = Join-Path (Get-VideoAssets $entry.FullName) '.legacy-job'
             if ((Test-Path -LiteralPath $marker -PathType Leaf) -and
                 ([IO.File]::ReadAllText($marker) -eq $legacy)) { return $entry.Name }
         }
@@ -33,7 +39,7 @@ function New-VideoNumber([string]$Root, [string]$Legacy = '') {
         if ($Legacy) {
             if ($Legacy -notmatch '^gears-[a-f0-9]{32}$') { throw 'Invalid job name.' }
             $source = Join-Path $Root $Legacy
-            $marker = Join-Path $source '.legacy-job'
+            $marker = Join-Path (Get-VideoAssets $source) '.legacy-job'
             if (Test-Path -LiteralPath $marker) {
                 if ([IO.File]::ReadAllText($marker) -ne $Legacy) { throw "Unexpected marker in $source" }
             } else {
@@ -57,8 +63,8 @@ function Convert-VideoFolders([string]$Root, [string]$Order) {
         $name = Resolve-VideoJob $Root $job
         $path = Join-Path $Root $name
         if (!(Test-Path -LiteralPath (Join-Path $path 'video.mp4') -PathType Leaf) -or
-            (Test-Path -LiteralPath (Join-Path $path 'render.lock')) -or
-            (Get-Content -LiteralPath (Join-Path $path 'job.json') -Raw | ConvertFrom-Json).state -ne 'complete') {
+            (Test-Path -LiteralPath (Join-Path (Get-VideoAssets $path) 'render.lock')) -or
+            (Get-Content -LiteralPath (Join-Path (Get-VideoAssets $path) 'job.json') -Raw | ConvertFrom-Json).state -ne 'complete') {
             throw "Job is not complete: $name"
         }
     }

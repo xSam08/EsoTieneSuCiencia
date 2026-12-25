@@ -45,6 +45,17 @@ def validate(lines, story="gears"):
         raise ValueError("Unexpected gear script")
 
 
+def assets(folder):
+    """Legacy jobs stored all narration files alongside the video."""
+    return folder/"Assets" if (folder/"Assets").is_dir() else folder
+
+
+def create_assets(folder):
+    folder.mkdir(parents=True, exist_ok=False)
+    (folder/"Assets").mkdir()
+    return folder/"Assets"
+
+
 def save(folder, state, **fields):
     temp = folder / "state.tmp"
     temp.write_text(json.dumps(dict(state=state, **fields), indent=2)+"\n", encoding="utf8")
@@ -57,13 +68,14 @@ def voice(folder, provider=None, *, source=None, retake=(), story="gears"):
     from shutil import copyfile
     script = {"gears": SCRIPT, "moto": MOTO}[story]
     if source is not None:
+        source = assets(source)
         prior = json.loads((source/"timing.json").read_text(encoding="utf8"))["scenes"]
         validate([row["subtitle_text"] for row in prior], story)
         if not retake or not set(retake) <= set(range(1,len(script)+1)):
             raise ValueError("Choose shot numbers 1 through 5")
     elif retake:
         raise ValueError("Provide a source for retakes")
-    folder.mkdir(parents=True, exist_ok=False)
+    folder = create_assets(folder)
     save(folder,"narrating")
     profile = dict(profile_key=PROFILE, provider="pocket-tts", rate="+0%", pitch="+0Hz", preview_tail=True)
     try:
@@ -91,10 +103,11 @@ def reuse(source, folder, *, story="gears"):
     """Build a new preview from the original dry takes, never a previous mix."""
     from engine.cadence import prepare
     from shutil import copyfile
+    source = assets(source)
     data = json.loads((source/"timing.json").read_text(encoding="utf8"))
     rows = data["scenes"]
     validate([row["subtitle_text"] for row in rows], story)
-    folder.mkdir(parents=True, exist_ok=False)
+    folder = create_assets(folder)
     try:
         save(folder,"preparing")
         for i,row in enumerate(rows,1):
@@ -114,6 +127,7 @@ def render(folder, *, auto=True, story="gears"):
     output = folder/"video.mp4"
     if output.exists():
         raise FileExistsError(output)
+    folder = assets(folder)
     lock = folder/"render.lock"
     lock.mkdir()
     try:

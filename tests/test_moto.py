@@ -32,7 +32,7 @@ class MotoTests(unittest.TestCase):
             self.assertEqual([s.caption for s in shots],list(MOTO))
             self.assertEqual(shots[-1].stop,600)
             self.assertTrue(all(0<=e.frame<600 for e in effects(shots)))
-            manifest = json.loads((folder/"timing.json").read_text(encoding="utf8"))
+            manifest = json.loads((folder/"Assets"/"timing.json").read_text(encoding="utf8"))
             self.assertTrue(all(row["lead_ms"]==100 for row in manifest["scenes"]))
             with self.assertRaises(ValueError):
                 reuse(folder,Path(tmp)/"002")
